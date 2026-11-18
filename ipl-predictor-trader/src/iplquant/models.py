@@ -91,9 +91,14 @@ def walk_forward_prematch(F: pd.DataFrame, first_season: int = 2011, C: float = 
 # best, 0.63 when allowed to grow); a regularised logistic regression on the
 # era-relative features below scored 0.566, and the reference-repo approach 0.622.
 # So the simple model is the one that ships.
-INN1 = ["proj_vs_par", "pv_frac", "wl", "wl_frac", "frac", "rel_rate", "l18", "l18w", "pm_logit"]
+#
+# No momentum here on purpose. Runs and wickets over the last 18 balls (l18, l18w)
+# lowered tuning log loss by 0.0002, under the 0.001 a feature has to earn
+# (research/LOG.md, iteration 4), and a bot reading a scoreboard cannot see them. Without
+# them the live bot prices a match exactly as the model was trained and evaluated.
+INN1 = ["proj_vs_par", "pv_frac", "wl", "wl_frac", "frac", "rel_rate", "pm_logit"]
 INN2 = ["rr_gap", "gap_x_lb", "rn_per_ball", "rpw", "wl", "wl_x_lb", "lb", "easy",
-        "target_vs_par", "l18", "l18w", "pm_logit"]
+        "target_vs_par", "pm_logit"]
 INPLAY_C = 0.01
 
 
@@ -355,7 +360,6 @@ class Bundle:
 
     def inplay_prob(self, innings: int, score: float, wickets: int, balls_bowled: int,
                     pm_prob_batting: float, par: float, target: float | None = None,
-                    last18_runs: float | None = None, last18_wkts: float | None = None,
                     league: str | None = None) -> float:
         balls_left = data.FULL_INNINGS_BALLS - balls_bowled
         if balls_left <= 0 or wickets >= 10:
@@ -366,8 +370,7 @@ class Bundle:
             "innings": innings, "balls_left": balls_left, "wickets_left": 10 - wickets,
             "score": score, "target": target if innings == 2 else np.nan,
             "runs_needed": (target - score) if innings == 2 else np.nan,
-            "last18_runs": np.nan if last18_runs is None else last18_runs,
-            "last18_wkts": np.nan if last18_wkts is None else last18_wkts,
+            "last18_runs": np.nan, "last18_wkts": np.nan,
             "par": par, "pm_logit": float(logit(pm_prob_batting)), "league": league,
         }
         if innings == 2 and row["runs_needed"] <= 0:

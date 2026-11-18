@@ -1,0 +1,26 @@
+{
+  "name": "probet247",
+  "url": "https://www.probet247.net/exchange_sports/inplay",
+  "runner_name": [
+    "div.grid.grid-cols-6 div.truncate.w-full.capitalize",
+    "div.grid.grid-cols-6 + div.grid.grid-cols-6 div.truncate.w-full.capitalize"
+  ],
+  "back_price": [
+    "div.grid.grid-cols-6 div.hidden[class~=\"md:flex\"] > div:nth-child(3)",
+    "div.grid.grid-cols-6 + div.grid.grid-cols-6 div.hidden[class~=\"md:flex\"] > div:nth-child(3)"
+  ],
+  "lay_price": [
+    "div.grid.grid-cols-6 div.hidden[class~=\"md:flex\"] ~ div.hidden[class~=\"md:flex\"] > div:nth-child(1)",
+    "div.grid.grid-cols-6 + div.grid.grid-cols-6 div.hidden[class~=\"md:flex\"] ~ div.hidden[class~=\"md:flex\"] > div:nth-child(1)"
+  ],
+  "score": ".sr-lmt-plus-21-scb__wrapper",
+  "market_title": "Match Odds",
+  "suspended_text": "SUSPENDED",
+  "stake_input": "",
+  "odds_input": "",
+  "place_button": "",
+  "confirm_button": "",
+  "bet_matched": "",
+  "slip_cancel": "",
+  "poll_seconds": 1.0
+}

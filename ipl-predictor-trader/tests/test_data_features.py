@@ -97,3 +97,25 @@ def test_parse_match_handles_super_over_and_retirements():
     assert len(b) == 5                       # super over excluded
     assert [x["wicket"] for x in b] == [0, 0, 0, 1, 0]   # retired hurt is not a wicket
     assert b[1]["wide"] == 1 and b[1]["runs_total"] == 1
+
+
+def test_download_writes_only_plain_match_files(tmp_path, monkeypatch):
+    import io
+    import urllib.request
+    import zipfile
+    from iplquant.ingest import download
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        for name in ("1.json", "README.txt", "sub/2.json", "../3.json", r"..\4.json"):
+            z.writestr(name, "{}")
+    seen = []
+
+    def fake(req, timeout=None):
+        seen.append(req.full_url)
+        return io.BytesIO(buf.getvalue())
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    root = download(tmp_path / "leagues", ["bbl"], notify=lambda *_: None)
+    assert seen == ["https://cricsheet.org/downloads/bbl_json.zip"]
+    # An archive cannot place a file anywhere but its league folder.
+    assert [p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*") if p.is_file()] == ["leagues/bbl/1.json"]
+    assert root == tmp_path / "leagues"

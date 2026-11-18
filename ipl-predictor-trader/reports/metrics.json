@@ -90,7 +90,7 @@
       },
       "ssm": {
         "matches": 162,
-        "log_loss": 0.682504994547701,
+        "log_loss": 0.6825049945477011,
         "accuracy": 0.5987654320987654
       }
     },
@@ -100,16 +100,16 @@
     "n_balls": 582858,
     "n_matches": 2447,
     "model": {
-      "log_loss": 0.510712765154203,
-      "brier": 0.1735545085763948,
-      "auc": 0.8177828626805633,
-      "accuracy": 0.7288361830840445
+      "log_loss": 0.5110427893503592,
+      "brier": 0.1736474571231768,
+      "auc": 0.8176567979417497,
+      "accuracy": 0.7291175552192816
     },
     "reference_repo_style_baseline": {
-      "log_loss": 0.6051001672070032,
-      "brier": 0.1984943139219415,
-      "auc": 0.7742693265853389,
-      "accuracy": 0.7010970081906742
+      "log_loss": 0.6058045240814819,
+      "brier": 0.19854178361179575,
+      "auc": 0.7741885305343252,
+      "accuracy": 0.7009546064393043
     },
     "prior_only": {
       "log_loss": 0.6849167164470595,
@@ -120,176 +120,176 @@
     "by_innings": {
       "1": {
         "model": {
-          "log_loss": 0.6189303532184358,
-          "brier": 0.21533095394663118,
-          "auc": 0.7121719485509909,
-          "accuracy": 0.6519738251825479
+          "log_loss": 0.6190253642861702,
+          "brier": 0.21536903887926295,
+          "auc": 0.7120928644921501,
+          "accuracy": 0.6522705170680249
         },
         "baseline": {
-          "log_loss": 0.7229184111746627,
-          "brier": 0.24149888527683316,
-          "auc": 0.6632975284288567,
-          "accuracy": 0.6238111720977765
+          "log_loss": 0.7244873405777466,
+          "brier": 0.241619252225899,
+          "auc": 0.6631572736459208,
+          "accuracy": 0.6235342596713314
         }
       },
       "2": {
         "model": {
-          "log_loss": 0.393268266145768,
-          "brier": 0.12821609561945047,
-          "auc": 0.9016385629817086,
-          "accuracy": 0.8122520240561262
+          "log_loss": 0.39385334129641,
+          "brier": 0.12836858559376688,
+          "auc": 0.9014648436281522,
+          "accuracy": 0.8125167702396668
         },
         "baseline": {
-          "log_loss": 0.47723643558675793,
-          "brier": 0.15182306178823177,
-          "auc": 0.8669305074975734,
-          "accuracy": 0.7849724341980516
+          "log_loss": 0.4770025042467716,
+          "brier": 0.1517914188103549,
+          "auc": 0.866980181731367,
+          "accuracy": 0.7849760118491805
         }
       }
     },
     "by_league": {
       "bbl": {
         "matches": 264,
-        "model": 0.5078739804165687,
-        "baseline": 0.5113872141749882
+        "model": 0.5079890933968816,
+        "baseline": 0.5115342623318704
       },
       "bpl": {
         "matches": 202,
-        "model": 0.48214057739308414,
-        "baseline": 0.832991992619214
+        "model": 0.48217947459721305,
+        "baseline": 0.836356621326034
       },
       "cpl": {
         "matches": 182,
-        "model": 0.511896829198524,
-        "baseline": 0.575317039884628
+        "model": 0.5118861438328539,
+        "baseline": 0.575431756665026
       },
       "ilt": {
         "matches": 132,
-        "model": 0.5012988255679177,
-        "baseline": 0.7117382576998775
+        "model": 0.5013818492750931,
+        "baseline": 0.7141560817328598
       },
       "ipl": {
         "matches": 415,
-        "model": 0.5344774335956454,
-        "baseline": 0.5840525397940488
+        "model": 0.5350913095705789,
+        "baseline": 0.5842652605886081
       },
       "lpl": {
         "matches": 110,
-        "model": 0.5144168560266725,
-        "baseline": 0.8430900764693045
+        "model": 0.5142984490478953,
+        "baseline": 0.8515836816605542
       },
       "mlc": {
         "matches": 102,
-        "model": 0.613551916873189,
-        "baseline": 0.8655620423285918
+        "model": 0.6144462289691012,
+        "baseline": 0.8622089561191663
       },
       "ntb": {
         "matches": 569,
-        "model": 0.49190806547095206,
-        "baseline": 0.5216004504693601
+        "model": 0.4922698756389806,
+        "baseline": 0.5217033268068236
       },
       "psl": {
         "matches": 207,
-        "model": 0.5430059892867851,
-        "baseline": 0.5652734270048296
+        "model": 0.5432318514841113,
+        "baseline": 0.5654091348923133
       },
       "sat": {
         "matches": 118,
-        "model": 0.47603146614715347,
-        "baseline": 0.5628785784195791
+        "model": 0.476568408022273,
+        "baseline": 0.5628315775505948
       },
       "ssm": {
         "matches": 146,
-        "model": 0.47362844243059693,
-        "baseline": 0.5152673275900699
+        "model": 0.47438095903744326,
+        "baseline": 0.5146628617545103
       }
     },
     "by_season": {
       "2021": {
-        "model": 0.5152703816249273,
-        "baseline": 0.5700460038986611
+        "model": 0.5158770204755816,
+        "baseline": 0.5718877219534977
       },
       "2022": {
-        "model": 0.5159402503504233,
-        "baseline": 0.6327497191782026
+        "model": 0.5159995166334008,
+        "baseline": 0.6341011493649317
       },
       "2023": {
-        "model": 0.5149519805412796,
-        "baseline": 0.5616889384815461
+        "model": 0.5151407659009631,
+        "baseline": 0.5616928528328623
       },
       "2024": {
-        "model": 0.5064073014092957,
-        "baseline": 0.6584021560775201
+        "model": 0.506792008418599,
+        "baseline": 0.6576494773932327
       },
       "2025": {
-        "model": 0.5038466858320437,
-        "baseline": 0.5898395894056006
+        "model": 0.5042391228397416,
+        "baseline": 0.5916703335460743
       },
       "2026": {
-        "model": 0.5099497362034319,
-        "baseline": 0.625070530710195
+        "model": 0.5103399955803499,
+        "baseline": 0.6250769554573252
       }
     },
     "calibration": [
       {
         "bin": "(0.0, 0.1]",
-        "n": 62989,
-        "predicted": 0.03241438165554887,
-        "observed": 0.03776849926177587
+        "n": 63357,
+        "predicted": 0.03210247142960197,
+        "observed": 0.03857505879381915
       },
       {
         "bin": "(0.1, 0.2]",
-        "n": 41915,
-        "predicted": 0.15148537633439618,
-        "observed": 0.16445186687343433
+        "n": 41914,
+        "predicted": 0.15167192059668438,
+        "observed": 0.16412177315455456
       },
       {
         "bin": "(0.2, 0.3]",
-        "n": 53237,
-        "predicted": 0.25213477967341147,
-        "observed": 0.25570561827300564
+        "n": 53143,
+        "predicted": 0.25232453180824926,
+        "observed": 0.25559339894247596
       },
       {
         "bin": "(0.3, 0.4]",
-        "n": 67860,
-        "predicted": 0.3521569581663476,
-        "observed": 0.3606100795755968
+        "n": 67772,
+        "predicted": 0.3519136504463353,
+        "observed": 0.36191937673375435
       },
       {
         "bin": "(0.4, 0.5]",
-        "n": 82185,
-        "predicted": 0.45108447892079206,
-        "observed": 0.4590983756159883
+        "n": 81784,
+        "predicted": 0.4510945819627348,
+        "observed": 0.4580724836153771
       },
       {
         "bin": "(0.5, 0.6]",
-        "n": 78611,
-        "predicted": 0.5481643382936044,
-        "observed": 0.5598453142689954
+        "n": 79964,
+        "predicted": 0.5482048306620455,
+        "observed": 0.5625906657996098
       },
       {
         "bin": "(0.6, 0.7]",
-        "n": 61044,
-        "predicted": 0.6472108082061123,
-        "observed": 0.6633903413930935
+        "n": 60958,
+        "predicted": 0.6473656921252708,
+        "observed": 0.6649332327176088
       },
       {
         "bin": "(0.7, 0.8]",
-        "n": 45317,
-        "predicted": 0.7486863590350366,
-        "observed": 0.7549705408566322
+        "n": 44736,
+        "predicted": 0.7482821222693191,
+        "observed": 0.7567730686695279
       },
       {
         "bin": "(0.8, 0.9]",
-        "n": 38792,
-        "predicted": 0.8486889474257012,
-        "observed": 0.8682460301093009
+        "n": 38774,
+        "predicted": 0.8486405483303332,
+        "observed": 0.8676948470624646
       },
       {
         "bin": "(0.9, 1.0]",
-        "n": 50908,
-        "predicted": 0.9605385850757702,
-        "observed": 0.9685903983656793
+        "n": 50456,
+        "predicted": 0.960461388325722,
+        "observed": 0.9687648644363406
       }
     ]
   },
@@ -323,23 +323,23 @@
         "noise_rho": 0.95,
         "spread": 0.01,
         "seed": 11,
-        "market_logloss": 0.6061268196,
-        "model_logloss": 0.510712769,
+        "market_logloss": 0.6068308134,
+        "model_logloss": 0.5110427937,
         "matches": 2447,
-        "matches_traded": 2403,
-        "trades": 5849,
-        "pnl": 3239324.746116415,
-        "pnl_pct_bankroll": 3239.3247461164,
-        "roi_on_risk_pct": 30.6020410824,
-        "win_rate_pct": 40.4684561463,
-        "hedged_pct": 90.6137801334,
-        "green_both_sides_pct": 31.1335270986,
-        "red_both_sides_pct": 59.4802530347,
-        "held_to_result_pct": 9.3862198666,
-        "max_drawdown": 29443.4693803694,
+        "matches_traded": 2407,
+        "trades": 5887,
+        "pnl": 3204861.991258205,
+        "pnl_pct_bankroll": 3204.8619912582,
+        "roi_on_risk_pct": 29.9697403623,
+        "win_rate_pct": 40.1392899609,
+        "hedged_pct": 90.7083404111,
+        "green_both_sides_pct": 30.9155766944,
+        "red_both_sides_pct": 59.7927637167,
+        "held_to_result_pct": 9.2916595889,
+        "max_drawdown": 28048.9427296229,
         "pnl_ci90": [
-          2830913.035622027,
-          3644074.94030749
+          2801590.9006815897,
+          3606093.06107093
         ],
         "prob_profit_pct": 100.0
       },
@@ -351,23 +351,23 @@
         "noise_rho": 0.95,
         "spread": 0.01,
         "seed": 11,
-        "market_logloss": 0.5314586815,
-        "model_logloss": 0.510712769,
+        "market_logloss": 0.5320978465,
+        "model_logloss": 0.5110427937,
         "matches": 2447,
-        "matches_traded": 2372,
-        "trades": 5616,
-        "pnl": 2221031.212201994,
-        "pnl_pct_bankroll": 2221.031212202,
-        "roi_on_risk_pct": 20.9770773848,
-        "win_rate_pct": 28.0982905983,
-        "hedged_pct": 91.2215099715,
-        "green_both_sides_pct": 19.4266381766,
-        "red_both_sides_pct": 71.7948717949,
-        "held_to_result_pct": 8.7784900285,
-        "max_drawdown": 68206.8242246553,
+        "matches_traded": 2371,
+        "trades": 5606,
+        "pnl": 2136517.6765551306,
+        "pnl_pct_bankroll": 2136.5176765551,
+        "roi_on_risk_pct": 20.1756882235,
+        "win_rate_pct": 27.9343560471,
+        "hedged_pct": 91.2950410275,
+        "green_both_sides_pct": 19.37210132,
+        "red_both_sides_pct": 71.9229397075,
+        "held_to_result_pct": 8.7049589725,
+        "max_drawdown": 71904.2222518412,
         "pnl_ci90": [
-          1759005.021294159,
-          2683113.562100038
+          1687920.6582278933,
+          2585194.5489031747
         ],
         "prob_profit_pct": 100.0
       },
@@ -379,23 +379,23 @@
         "noise_rho": 0.95,
         "spread": 0.01,
         "seed": 11,
-        "market_logloss": 0.5117413434,
-        "model_logloss": 0.510712769,
+        "market_logloss": 0.5120725599,
+        "model_logloss": 0.5110427937,
         "matches": 2447,
-        "matches_traded": 1804,
-        "trades": 2862,
-        "pnl": 357775.3649148743,
-        "pnl_pct_bankroll": 357.7753649149,
-        "roi_on_risk_pct": 8.0285060224,
-        "win_rate_pct": 61.4255765199,
-        "hedged_pct": 99.1614255765,
-        "green_both_sides_pct": 60.7966457023,
-        "red_both_sides_pct": 38.3647798742,
-        "held_to_result_pct": 0.8385744235,
-        "max_drawdown": 5671.8773810717,
+        "matches_traded": 1795,
+        "trades": 2841,
+        "pnl": 356579.1370803125,
+        "pnl_pct_bankroll": 356.5791370803,
+        "roi_on_risk_pct": 8.0525389136,
+        "win_rate_pct": 61.7388243576,
+        "hedged_pct": 99.1200281591,
+        "green_both_sides_pct": 61.0348468849,
+        "red_both_sides_pct": 38.0851812742,
+        "held_to_result_pct": 0.8799718409,
+        "max_drawdown": 5616.6661578105,
         "pnl_ci90": [
-          304501.7239905855,
-          409728.1776976301
+          303660.0142660188,
+          407755.8078174969
         ],
         "prob_profit_pct": 100.0
       },
@@ -407,25 +407,25 @@
         "noise_rho": 0.95,
         "spread": 0.01,
         "seed": 11,
-        "market_logloss": 0.4831838814,
-        "model_logloss": 0.510712769,
+        "market_logloss": 0.4834968522,
+        "model_logloss": 0.5110427937,
         "matches": 2447,
-        "matches_traded": 2367,
-        "trades": 5041,
-        "pnl": -117146.2356770656,
-        "pnl_pct_bankroll": -117.1462356771,
-        "roi_on_risk_pct": -1.3012599349,
-        "win_rate_pct": 23.62626463,
-        "hedged_pct": 89.763935727,
-        "green_both_sides_pct": 14.3423923825,
-        "red_both_sides_pct": 75.4215433446,
-        "held_to_result_pct": 10.236064273,
-        "max_drawdown": 211473.9390224499,
+        "matches_traded": 2368,
+        "trades": 5013,
+        "pnl": -156606.3531586775,
+        "pnl_pct_bankroll": -156.6063531587,
+        "roi_on_risk_pct": -1.7517107849,
+        "win_rate_pct": 23.7582286056,
+        "hedged_pct": 89.5072810692,
+        "green_both_sides_pct": 14.2828645522,
+        "red_both_sides_pct": 75.2244165171,
+        "held_to_result_pct": 10.4927189308,
+        "max_drawdown": 193610.8970387317,
         "pnl_ci90": [
-          -416414.8774842962,
-          173714.8447766123
+          -445781.3520067433,
+          126111.9625481461
         ],
-        "prob_profit_pct": 25.85
+        "prob_profit_pct": 17.7
       },
       {
         "scenario": "Knows more than this model, little mispricing",
@@ -435,25 +435,25 @@
         "noise_rho": 0.95,
         "spread": 0.01,
         "seed": 11,
-        "market_logloss": 0.4822870541,
-        "model_logloss": 0.510712769,
+        "market_logloss": 0.4825987416,
+        "model_logloss": 0.5110427937,
         "matches": 2447,
-        "matches_traded": 2018,
-        "trades": 4193,
-        "pnl": -360461.9033620917,
-        "pnl_pct_bankroll": -360.4619033621,
-        "roi_on_risk_pct": -4.7419273809,
-        "win_rate_pct": 16.4321488195,
-        "hedged_pct": 87.1690913427,
-        "green_both_sides_pct": 4.6267588839,
-        "red_both_sides_pct": 82.5423324589,
-        "held_to_result_pct": 12.8309086573,
-        "max_drawdown": 378815.7387129802,
+        "matches_traded": 2019,
+        "trades": 4144,
+        "pnl": -302393.2011817163,
+        "pnl_pct_bankroll": -302.3932011817,
+        "roi_on_risk_pct": -4.0172484683,
+        "win_rate_pct": 16.6505791506,
+        "hedged_pct": 86.6795366795,
+        "green_both_sides_pct": 4.5366795367,
+        "red_both_sides_pct": 82.1428571429,
+        "held_to_result_pct": 13.3204633205,
+        "max_drawdown": 311890.3249126811,
         "pnl_ci90": [
-          -649000.375362809,
-          -78945.0516691982
+          -585575.3938648156,
+          -20007.7916434024
         ],
-        "prob_profit_pct": 1.9
+        "prob_profit_pct": 4.1
       },
       {
         "scenario": "Efficient: knows more, no mispricing",
@@ -463,25 +463,25 @@
         "noise_rho": 0.95,
         "spread": 0.01,
         "seed": 11,
-        "market_logloss": 0.4821405463,
-        "model_logloss": 0.510712769,
+        "market_logloss": 0.4824517359,
+        "model_logloss": 0.5110427937,
         "matches": 2447,
-        "matches_traded": 1914,
-        "trades": 4049,
-        "pnl": -381546.1834082639,
-        "pnl_pct_bankroll": -381.5461834083,
-        "roi_on_risk_pct": -5.1657812032,
-        "win_rate_pct": 15.8804643122,
-        "hedged_pct": 86.7127685848,
-        "green_both_sides_pct": 3.655223512,
-        "red_both_sides_pct": 83.0575450729,
-        "held_to_result_pct": 13.2872314152,
-        "max_drawdown": 400284.0938278268,
+        "matches_traded": 1913,
+        "trades": 4005,
+        "pnl": -320751.2744903092,
+        "pnl_pct_bankroll": -320.7512744903,
+        "roi_on_risk_pct": -4.3768557021,
+        "win_rate_pct": 16.1298377029,
+        "hedged_pct": 86.2921348315,
+        "green_both_sides_pct": 3.570536829,
+        "red_both_sides_pct": 82.7215980025,
+        "held_to_result_pct": 13.7078651685,
+        "max_drawdown": 329496.6713896685,
         "pnl_ci90": [
-          -664248.6327351197,
-          -81122.4178302996
+          -604327.4700293642,
+          -34614.9611669143
         ],
-        "prob_profit_pct": 2.1
+        "prob_profit_pct": 3.8
       }
     ],
     "hold_to_result_grid": [
@@ -493,23 +493,23 @@
         "noise_rho": 0.95,
         "spread": 0.01,
         "seed": 11,
-        "market_logloss": 0.6061268196,
-        "model_logloss": 0.510712769,
+        "market_logloss": 0.6068308134,
+        "model_logloss": 0.5110427937,
         "matches": 2447,
-        "matches_traded": 2403,
-        "trades": 2403,
-        "pnl": 2633064.3285627663,
-        "pnl_pct_bankroll": 2633.0643285628,
-        "roi_on_risk_pct": 58.1553922828,
-        "win_rate_pct": 49.5630461923,
+        "matches_traded": 2407,
+        "trades": 2407,
+        "pnl": 2729657.529238457,
+        "pnl_pct_bankroll": 2729.6575292385,
+        "roi_on_risk_pct": 60.4443307222,
+        "win_rate_pct": 49.8545907769,
         "hedged_pct": 0.0,
         "green_both_sides_pct": 0.0,
         "red_both_sides_pct": 0.0,
         "held_to_result_pct": 100.0,
-        "max_drawdown": 23283.9111617284,
+        "max_drawdown": 24036.3997748301,
         "pnl_ci90": [
-          2288123.6869660662,
-          2986401.911736661
+          2385554.862300985,
+          3094116.8814688725
         ],
         "prob_profit_pct": 100.0
       },
@@ -521,23 +521,23 @@
         "noise_rho": 0.95,
         "spread": 0.01,
         "seed": 11,
-        "market_logloss": 0.5314586815,
-        "model_logloss": 0.510712769,
+        "market_logloss": 0.5320978465,
+        "model_logloss": 0.5110427937,
         "matches": 2447,
-        "matches_traded": 2372,
-        "trades": 2372,
-        "pnl": 1970156.8337350606,
-        "pnl_pct_bankroll": 1970.1568337351,
-        "roi_on_risk_pct": 42.6791893278,
-        "win_rate_pct": 37.478920742,
+        "matches_traded": 2371,
+        "trades": 2371,
+        "pnl": 1977395.2383753401,
+        "pnl_pct_bankroll": 1977.3952383753,
+        "roi_on_risk_pct": 42.8982187403,
+        "win_rate_pct": 37.2838464783,
         "hedged_pct": 0.0,
         "green_both_sides_pct": 0.0,
         "red_both_sides_pct": 0.0,
         "held_to_result_pct": 100.0,
-        "max_drawdown": 49572.1270263982,
+        "max_drawdown": 50063.1782231948,
         "pnl_ci90": [
-          1569862.7722434793,
-          2368370.313496057
+          1580855.4677770636,
+          2349467.5050287438
         ],
         "prob_profit_pct": 100.0
       },
@@ -549,25 +549,25 @@
         "noise_rho": 0.95,
         "spread": 0.01,
         "seed": 11,
-        "market_logloss": 0.5117413434,
-        "model_logloss": 0.510712769,
+        "market_logloss": 0.5120725599,
+        "model_logloss": 0.5110427937,
         "matches": 2447,
-        "matches_traded": 1804,
-        "trades": 1804,
-        "pnl": 179920.5969861741,
-        "pnl_pct_bankroll": 179.9205969862,
-        "roi_on_risk_pct": 6.399294761,
-        "win_rate_pct": 51.2195121951,
+        "matches_traded": 1795,
+        "trades": 1795,
+        "pnl": 165920.2076916789,
+        "pnl_pct_bankroll": 165.9202076917,
+        "roi_on_risk_pct": 5.9332004128,
+        "win_rate_pct": 51.0863509749,
         "hedged_pct": 0.0,
         "green_both_sides_pct": 0.0,
         "red_both_sides_pct": 0.0,
         "held_to_result_pct": 100.0,
-        "max_drawdown": 31132.0430690183,
+        "max_drawdown": 32019.1695061255,
         "pnl_ci90": [
-          66765.4124221076,
-          298115.6492462056
+          54200.3028683276,
+          279201.4642293946
         ],
-        "prob_profit_pct": 99.3
+        "prob_profit_pct": 99.2
       },
       {
         "scenario": "Knows more than this model, plus random mispricing",
@@ -577,25 +577,25 @@
         "noise_rho": 0.95,
         "spread": 0.01,
         "seed": 11,
-        "market_logloss": 0.4831838814,
-        "model_logloss": 0.510712769,
+        "market_logloss": 0.4834968522,
+        "model_logloss": 0.5110427937,
         "matches": 2447,
-        "matches_traded": 2367,
-        "trades": 2367,
-        "pnl": -121664.8781413641,
-        "pnl_pct_bankroll": -121.6648781414,
-        "roi_on_risk_pct": -2.7249970942,
-        "win_rate_pct": 37.6848331221,
+        "matches_traded": 2368,
+        "trades": 2368,
+        "pnl": -125142.4313771793,
+        "pnl_pct_bankroll": -125.1424313772,
+        "roi_on_risk_pct": -2.8011387276,
+        "win_rate_pct": 37.7533783784,
         "hedged_pct": 0.0,
         "green_both_sides_pct": 0.0,
         "red_both_sides_pct": 0.0,
         "held_to_result_pct": 100.0,
-        "max_drawdown": 236914.6063404959,
+        "max_drawdown": 233054.4239845678,
         "pnl_ci90": [
-          -328355.2636432904,
-          82941.1891544755
+          -331298.4999357346,
+          75133.1274209681
         ],
-        "prob_profit_pct": 15.95
+        "prob_profit_pct": 15.75
       },
       {
         "scenario": "Knows more than this model, little mispricing",
@@ -605,25 +605,25 @@
         "noise_rho": 0.95,
         "spread": 0.01,
         "seed": 11,
-        "market_logloss": 0.4822870541,
-        "model_logloss": 0.510712769,
+        "market_logloss": 0.4825987416,
+        "model_logloss": 0.5110427937,
         "matches": 2447,
-        "matches_traded": 2018,
-        "trades": 2018,
-        "pnl": -171313.4319061305,
-        "pnl_pct_bankroll": -171.3134319061,
-        "roi_on_risk_pct": -4.395264221,
-        "win_rate_pct": 35.5302279485,
+        "matches_traded": 2019,
+        "trades": 2019,
+        "pnl": -180105.447274216,
+        "pnl_pct_bankroll": -180.1054472742,
+        "roi_on_risk_pct": -4.6181062109,
+        "win_rate_pct": 35.5126300149,
         "hedged_pct": 0.0,
         "green_both_sides_pct": 0.0,
         "red_both_sides_pct": 0.0,
         "held_to_result_pct": 100.0,
-        "max_drawdown": 245647.5805597839,
+        "max_drawdown": 246234.0071275746,
         "pnl_ci90": [
-          -376008.0392079948,
-          25958.732359909
+          -373755.7611497565,
+          23651.5190636072
         ],
-        "prob_profit_pct": 7.65
+        "prob_profit_pct": 7.2
       },
       {
         "scenario": "Efficient: knows more, no mispricing",
@@ -633,82 +633,82 @@
         "noise_rho": 0.95,
         "spread": 0.01,
         "seed": 11,
-        "market_logloss": 0.4821405463,
-        "model_logloss": 0.510712769,
+        "market_logloss": 0.4824517359,
+        "model_logloss": 0.5110427937,
         "matches": 2447,
-        "matches_traded": 1914,
-        "trades": 1914,
-        "pnl": -177786.9322067795,
-        "pnl_pct_bankroll": -177.7869322068,
-        "roi_on_risk_pct": -4.7449855067,
-        "win_rate_pct": 34.8484848485,
+        "matches_traded": 1913,
+        "trades": 1913,
+        "pnl": -186373.5140651785,
+        "pnl_pct_bankroll": -186.3735140652,
+        "roi_on_risk_pct": -4.9740616644,
+        "win_rate_pct": 34.8144276006,
         "hedged_pct": 0.0,
         "green_both_sides_pct": 0.0,
         "red_both_sides_pct": 0.0,
         "held_to_result_pct": 100.0,
-        "max_drawdown": 250851.6103770671,
+        "max_drawdown": 251234.4705590844,
         "pnl_ci90": [
-          -375133.7119394236,
-          40191.3285656063
+          -380503.8493401126,
+          15114.8173581573
         ],
-        "prob_profit_pct": 8.5
+        "prob_profit_pct": 6.3
       }
     ],
     "stale_score_test": [
       {
         "score_lag_balls": 0,
         "guard": "off",
-        "trades": 2862,
-        "roi_on_risk_pct": 8.0285060224,
+        "trades": 2841,
+        "roi_on_risk_pct": 8.0525389136,
         "prob_profit_pct": 100.0
       },
       {
         "score_lag_balls": 0,
         "guard": "on",
-        "trades": 2862,
-        "roi_on_risk_pct": 8.0285060224,
+        "trades": 2841,
+        "roi_on_risk_pct": 8.0525389136,
         "prob_profit_pct": 100.0
       },
       {
         "score_lag_balls": 1,
         "guard": "off",
-        "trades": 7253,
-        "roi_on_risk_pct": -1.6892695994,
+        "trades": 7251,
+        "roi_on_risk_pct": -1.5323833641,
         "prob_profit_pct": 0.0
       },
       {
         "score_lag_balls": 1,
         "guard": "on",
-        "trades": 5143,
-        "roi_on_risk_pct": 3.0922511145,
+        "trades": 5041,
+        "roi_on_risk_pct": 3.1039962045,
         "prob_profit_pct": 100.0
       },
       {
         "score_lag_balls": 2,
         "guard": "off",
-        "trades": 7307,
-        "roi_on_risk_pct": -1.9758263157,
+        "trades": 7306,
+        "roi_on_risk_pct": -1.7594309642,
         "prob_profit_pct": 0.0
       },
       {
         "score_lag_balls": 2,
         "guard": "on",
-        "trades": 5498,
-        "roi_on_risk_pct": 2.4667074503,
+        "trades": 5367,
+        "roi_on_risk_pct": 2.263627324,
         "prob_profit_pct": 100.0
       },
       {
         "score_lag_balls": 3,
         "guard": "off",
-        "trades": 7324,
-        "roi_on_risk_pct": -2.2922451539,
+        "trades": 7314,
+        "roi_on_risk_pct": -2.082210848,
         "prob_profit_pct": 0.0
       },
       {
         "score_lag_balls": 3,
         "guard": "on",
-        "trades": 5410,
-        "roi_on_risk_pct": 1.9293041625,
+        "trades": 5292,
+        "roi_on_risk_pct": 1.9771413591,
         "prob_profit_pct": 100.0
       }
     ]
@@ -716,14 +716,14 @@
   "swings": {
     "lead_changes": {
       "matches": 2447,
-      "both_sides_favourite_at_60": 0.6113608500204332,
-      "both_sides_favourite_at_70": 0.37065794850837763,
-      "both_sides_favourite_at_80": 0.20147118921127913,
-      "both_sides_favourite_at_90": 0.06824683285655905,
-      "winner_was_below_40": 0.6121781773600327,
-      "winner_was_below_30": 0.37637923988557415,
-      "winner_was_below_20": 0.2125051082958725,
-      "winner_was_below_10": 0.08908868001634655
+      "both_sides_favourite_at_60": 0.5970576215774418,
+      "both_sides_favourite_at_70": 0.35839803841438495,
+      "both_sides_favourite_at_80": 0.18675929709848793,
+      "both_sides_favourite_at_90": 0.0641601961585615,
+      "winner_was_below_40": 0.598283612586841,
+      "winner_was_below_30": 0.3641193297915815,
+      "winner_was_below_20": 0.19820187985288107,
+      "winner_was_below_10": 0.08377605230894973
     },
     "fair_prices": [
       {
@@ -731,56 +731,56 @@
         "matches": 2447,
         "traded": 2447,
         "traded_pct": 100.0,
-        "turnaround_pct": 61.136085002043316,
+        "turnaround_pct": 59.70576215774418,
         "turnaround_pct_if_prices_fair": 66.66666666666666,
-        "avg_profit_when_turned": 67.30858545760623,
-        "no_turn_first_bet_won_pct": 0.2103049421661409,
-        "avg_result_when_not_turned": -99.46447294231771,
-        "total_pnl": 6102.930076434759,
-        "roi_pct": 2.4940458015671267,
-        "matches_in_profit_pct": 61.21781773600327
+        "avg_profit_when_turned": 67.81516927804765,
+        "no_turn_first_bet_won_pct": 0.3042596348884381,
+        "avg_result_when_not_turned": -99.18671939608909,
+        "total_pnl": 1279.8569906837733,
+        "roi_pct": 0.5230310546317014,
+        "matches_in_profit_pct": 59.828361258684104
       },
       {
         "threshold": 3.0,
         "matches": 2447,
         "traded": 2447,
         "traded_pct": 100.0,
-        "turnaround_pct": 44.13567633837352,
+        "turnaround_pct": 42.95055169595423,
         "turnaround_pct_if_prices_fair": 50.0,
-        "avg_profit_when_turned": 124.14792854319342,
-        "no_turn_first_bet_won_pct": 0.7315288953913679,
-        "avg_result_when_not_turned": -97.65098737129588,
-        "total_pnl": 590.8630900874062,
-        "roi_pct": 0.2414642787443426,
-        "matches_in_profit_pct": 44.54434000817327
+        "avg_profit_when_turned": 124.34849691834394,
+        "no_turn_first_bet_won_pct": 0.7163323782234957,
+        "avg_result_when_not_turned": -97.62681523788098,
+        "total_pnl": -5596.763810902349,
+        "roi_pct": -2.287194037965815,
+        "matches_in_profit_pct": 43.35921536575398
       },
       {
         "threshold": 4.0,
         "matches": 2447,
         "traded": 2447,
         "traded_pct": 100.0,
-        "turnaround_pct": 28.68818961994279,
+        "turnaround_pct": 27.543931344503473,
         "turnaround_pct_if_prices_fair": 33.33333333333333,
-        "avg_profit_when_turned": 241.90423668574348,
-        "no_turn_first_bet_won_pct": 0.9742120343839542,
-        "avg_result_when_not_turned": -95.69721624747527,
-        "total_pnl": 2825.1318015475445,
-        "roi_pct": 1.1545287296884121,
-        "matches_in_profit_pct": 29.38291785860237
+        "avg_profit_when_turned": 239.94900087763332,
+        "no_turn_first_bet_won_pct": 1.1280315848843767,
+        "avg_result_when_not_turned": -94.89670879137216,
+        "total_pnl": -6526.238095578012,
+        "roi_pct": -2.6670364101258732,
+        "matches_in_profit_pct": 28.361258684102985
       },
       {
         "threshold": 6.0,
         "matches": 2447,
-        "traded": 2440,
-        "traded_pct": 99.71393543114017,
-        "turnaround_pct": 15.40983606557377,
+        "traded": 2441,
+        "traded_pct": 99.75480179812016,
+        "turnaround_pct": 14.297419090536664,
         "turnaround_pct_if_prices_fair": 20.0,
-        "avg_profit_when_turned": 489.3790949531422,
-        "no_turn_first_bet_won_pct": 1.6472868217054266,
-        "avg_result_when_not_turned": -88.13983838052467,
-        "total_pnl": 2085.9132849785665,
-        "roi_pct": 0.8548824938436749,
-        "matches_in_profit_pct": 16.80327868852459
+        "avg_profit_when_turned": 491.869661693453,
+        "no_turn_first_bet_won_pct": 1.7208413001912046,
+        "avg_result_when_not_turned": -88.32960773698102,
+        "total_pnl": -13123.027454749144,
+        "roi_pct": -5.376086626279863,
+        "matches_in_profit_pct": 15.772224498156492
       }
     ],
     "with_costs": [
@@ -789,82 +789,82 @@
         "matches": 2447,
         "traded": 2447,
         "traded_pct": 100.0,
-        "turnaround_pct": 61.136085002043316,
+        "turnaround_pct": 59.70576215774418,
         "turnaround_pct_if_prices_fair": 66.66666666666666,
-        "avg_profit_when_turned": 60.5924030290687,
-        "no_turn_first_bet_won_pct": 0.2103049421661409,
-        "avg_result_when_not_turned": -99.48713213809081,
-        "total_pnl": -3966.0277318375734,
-        "roi_pct": -1.6207714474203407,
-        "matches_in_profit_pct": 61.21781773600327
+        "avg_profit_when_turned": 61.05976139713949,
+        "no_turn_first_bet_won_pct": 0.3042596348884381,
+        "avg_result_when_not_turned": -99.22236948575889,
+        "total_pnl": -8624.944911737472,
+        "roi_pct": -3.5247016394513575,
+        "matches_in_profit_pct": 59.828361258684104
       },
       {
         "threshold": 3.0,
         "matches": 2447,
         "traded": 2447,
         "traded_pct": 100.0,
-        "turnaround_pct": 44.13567633837352,
+        "turnaround_pct": 42.95055169595423,
         "turnaround_pct_if_prices_fair": 50.0,
-        "avg_profit_when_turned": 113.09939163825284,
-        "no_turn_first_bet_won_pct": 0.7315288953913679,
-        "avg_result_when_not_turned": -97.7673405243355,
-        "total_pnl": -11500.611527453559,
-        "roi_pct": -4.699882111750535,
-        "matches_in_profit_pct": 44.54434000817327
+        "avg_profit_when_turned": 113.2821318237996,
+        "no_turn_first_bet_won_pct": 0.7163323782234957,
+        "avg_result_when_not_turned": -97.74680052568813,
+        "total_pnl": -17395.012987047256,
+        "roi_pct": -7.108709843501126,
+        "matches_in_profit_pct": 43.35921536575398
       },
       {
         "threshold": 4.0,
         "matches": 2447,
         "traded": 2447,
         "traded_pct": 100.0,
-        "turnaround_pct": 28.68818961994279,
+        "turnaround_pct": 27.543931344503473,
         "turnaround_pct_if_prices_fair": 33.33333333333333,
-        "avg_profit_when_turned": 220.89199614771627,
-        "no_turn_first_bet_won_pct": 0.9742120343839542,
-        "avg_result_when_not_turned": -95.95273239725189,
-        "total_pnl": -12371.336737507729,
-        "roi_pct": -5.0557158714784345,
-        "matches_in_profit_pct": 29.38291785860237
+        "avg_profit_when_turned": 219.1144952510124,
+        "no_turn_first_bet_won_pct": 1.1280315848843767,
+        "avg_result_when_not_turned": -95.20402675113522,
+        "total_pnl": -21113.56963058041,
+        "roi_pct": -8.628348847805643,
+        "matches_in_profit_pct": 28.361258684102985
       },
       {
         "threshold": 6.0,
         "matches": 2447,
-        "traded": 2440,
-        "traded_pct": 99.71393543114017,
-        "turnaround_pct": 15.40983606557377,
+        "traded": 2441,
+        "traded_pct": 99.75480179812016,
+        "turnaround_pct": 14.297419090536664,
         "turnaround_pct_if_prices_fair": 20.0,
-        "avg_profit_when_turned": 443.17643687217566,
-        "no_turn_first_bet_won_pct": 1.6472868217054266,
-        "avg_result_when_not_turned": -89.05714879645183,
-        "total_pnl": -17179.61485193854,
-        "roi_pct": -7.040825758991204,
-        "matches_in_profit_pct": 16.80327868852459
+        "avg_profit_when_turned": 445.4233819481488,
+        "no_turn_first_bet_won_pct": 1.7208413001912046,
+        "avg_result_when_not_turned": -89.19625813372123,
+        "total_pnl": -31145.811715840864,
+        "roi_pct": -12.759447650897526,
+        "matches_in_profit_pct": 15.772224498156492
       }
     ],
     "by_phase": [
       {
         "phase": "1st innings, overs 1-10",
-        "trades": 1696,
-        "turnaround_pct": 45.1061320754717,
-        "roi_pct": 2.2085166448473816
+        "trades": 1681,
+        "turnaround_pct": 44.199881023200476,
+        "roi_pct": 0.38213409755472316
       },
       {
         "phase": "1st innings, overs 11-20",
-        "trades": 504,
-        "turnaround_pct": 42.857142857142854,
-        "roi_pct": -4.594343580625041
+        "trades": 509,
+        "turnaround_pct": 41.650294695481335,
+        "roi_pct": -6.367601451070917
       },
       {
         "phase": "2nd innings, overs 1-10",
-        "trades": 242,
-        "turnaround_pct": 40.49586776859504,
-        "roi_pct": -3.621631991280206
+        "trades": 250,
+        "turnaround_pct": 38.0,
+        "roi_pct": -11.287244146363292
       },
       {
         "phase": "2nd innings, overs 11-20",
-        "trades": 5,
-        "turnaround_pct": 20.0,
-        "roi_pct": 7.44059339021528
+        "trades": 7,
+        "turnaround_pct": 14.285714285714285,
+        "roi_pct": -25.173007672273943
       }
     ]
   }

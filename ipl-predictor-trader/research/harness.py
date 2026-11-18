@@ -42,9 +42,9 @@ def ball_loss(y, p):
 
 
 class Bench:
-    def __init__(self):
+    def __init__(self, data_dir=None):
         t = time.time()
-        self.matches, self.balls, self.F, self.state, self.pm, self.states = models.prepare()
+        self.matches, self.balls, self.F, self.state, self.pm, self.states = models.prepare(data_dir)
         self.cache: dict = {}
         print(f"[bench] data ready in {time.time() - t:.0f}s: {len(self.states):,} ball states")
 

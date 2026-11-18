@@ -34,29 +34,29 @@ seasons. Full tables, per league, in [reports/REPORT.md](reports/REPORT.md).
 
 | | This project | Reference-repo approach | No skill |
 |---|---|---|---|
-| In-play log loss, all leagues (lower is better) | **0.511** | 0.605 | 0.693 |
+| In-play log loss, all leagues (lower is better) | **0.511** | 0.606 | 0.693 |
 | In-play log loss, IPL only | **0.535** | 0.584 | 0.693 |
 | Pre-match accuracy, all leagues | 56.4% | - | 50.0% |
 | Pre-match accuracy, IPL only | 48.1% | - | 50.0% |
 | First-innings total, average miss | **16.3 runs** | - | 18.2 (par rate) |
 
 Calibration: when the model said 80-90%, the batting side won 86.8% of the time; when
-it said 30-40%, 36.1%. Pre-match picks are better than a coin flip in most leagues
+it said 30-40%, 36.2%. Pre-match picks are better than a coin flip in most leagues
 (65% in the BPL, 62% in the Big Bash) but not in the IPL, SA20 or LPL.
 
 Trading rule against simulated markets (2,447 matches, 5% commission, 1-point spread):
 
 | Simulated market | ROI on money risked | Chance of any profit | Green / red on both sides |
 |---|---|---|---|
-| Only as smart as the reference repos | +30.6% | 100% | 31% / 59% |
-| Knows what this model knows, plus random mispricing | +8.0% | 100% | 61% / 38% |
-| Knows more than this model, plus random mispricing | -1.3% | 26% | 14% / 75% |
-| Efficient: knows more, no mispricing | -5.2% | 2% | 4% / 83% |
+| Only as smart as the reference repos | +30.0% | 100% | 31% / 60% |
+| Knows what this model knows, plus random mispricing | +8.1% | 100% | 61% / 38% |
+| Knows more than this model, plus random mispricing | -1.8% | 18% | 14% / 75% |
+| Efficient: knows more, no mispricing | -4.4% | 4% | 4% / 83% |
 
 A liquid exchange market most likely sits in the bottom rows. Turnaround matches
-(both sides become the outsider) are common - in 44% of matches both sides traded at
-3.0 or longer - but backing both underdogs nets about zero at fair prices and -4.7%
-after costs.
+(both sides become the outsider) are common - in 43% of matches both sides traded at
+3.0 or longer - but backing both underdogs loses 2.3% at fair prices and 7.1% after
+costs.
 
 ## Trading from the browser
 
@@ -78,12 +78,15 @@ ipl train                # about 15 seconds
 ```bash
 ipl practice ipl-1535465        # replays the 2026 IPL final with simulated prices
 # in a second terminal:
-ipl bot --site practice_site.json --mode execute --yes-place-bets \
+ipl bot --site practice_site.json --mode execute --yes-place-bets --prior model \
     --batting-first "Gujarat Titans" --bowling-first "Royal Challengers Bengaluru" \
     --venue "Narendra Modi Stadium"
 ```
 
 Watch it read the score and prices, open a position, and hedge it on the page.
+`--prior model` is for this rehearsal only: the practice prices are the model's own
+numbers plus noise, so a bot that starts level with them (`--prior market`, the default
+on a real site) usually finds nothing to trade in this match.
 
 Or run the whole thing on recent IPL and Big Bash matches in one go:
 
@@ -106,6 +109,65 @@ each item the terminal names: both team names, both back and lay prices, the sco
 and the bet slip's stake box and Place button. While calibrating, those clicks are
 captured and place nothing. Add `--read-only` to skip the bet slip if you only want
 advise or paper mode.
+
+Calibration ends by reading the page back with what you clicked: both team names, all
+four prices and the score as the bot understands it. If the score line says NOT
+READABLE, the bot would record prices but never trade.
+
+#### probet247.net (no calibration needed)
+
+`probet247.json` in this folder is a ready site file, checked against the live page on
+2026-11-18. The site relays Betfair's match-odds prices and shows a Sportradar
+scoreboard; a match page needs a login, and the site's own "Demo login" button is
+enough to read it.
+
+```bash
+ipl bot --site probet247.json --mode paper --record ticks.csv \
+    --batting-first "Perth Scorchers" --bowling-first "Sydney Sixers" --venue "Perth Stadium"
+```
+
+A browser window opens. Click Demo login, open the match from the cricket list, then
+press Enter in the terminal. The site file tells the bot to read only the block headed
+"Match Odds" (the Bookmaker and Fancy blocks under it use the same team names with
+different numbers), to take the best back and best lay of the three shown, and to treat
+prices as missing while the block says SUSPENDED. The scoreboard is read only when it
+shows a 20-over innings, so one-day games, T10 and rain-cut matches are never priced.
+
+Checked live: team names, all four prices, and the first-innings scoreboard. Not yet
+checked: how the scoreboard lays out a chase. The parser's reading of it is inferred and
+refuses anything that does not add up; `ticks.csv` keeps the raw text so it can be
+confirmed from the first recorded chase.
+
+The amounts shown under the prices are Betfair's market, not money available on this
+site, and the site's own stake limits and bet delay apply to real bets. Paper results
+measure the prices, not what this site would actually fill.
+
+#### Betfair
+
+```bash
+ipl calibrate --name betfair --out betfair.json --read-only \
+    --url https://www.betfair.com/exchange/plus/en/cricket-betting-4
+```
+
+Log in, open the match-odds market of a cricket match that is in play, press Enter,
+click the seven items. Then, per match:
+
+```bash
+ipl bot --site betfair.json --mode paper --record ticks.csv --commission 0.05 \
+    --batting-first "Perth Scorchers" --bowling-first "Sydney Sixers" --venue "Perth Stadium"
+```
+
+- `--commission`: your account's rate (0.05 is Betfair's usual market base rate).
+- `--fill-delay` (default 5 seconds): Betfair holds every in-play bet for a few seconds
+  before matching it, and shows the delay on the market. Paper mode waits that long and
+  books the bet at the price then on offer, or not at all if the price has gone past
+  what was asked. Without this a paper result flatters the strategy.
+- The prices must be live. If the market page is marked as delayed, the forward test
+  is measuring old prices.
+- The score has to be on the same page as the prices.
+
+Not verified: none of this has been run against Betfair's page. The first calibration
+on a live match is the test.
 
 ### 4. Run a match
 
@@ -130,6 +192,50 @@ moves without the score changing, the bot does not trade.
 `--alias` maps the names the site shows to the team names in the data, when they
 differ. `--batting-first` is the side that bats first: the model prices that side.
 
+If rain shortens the first innings or the target is revised, the bot hedges any open
+position and stops: the model was fitted on full 20-over games only. If you already
+know a match is reduced before it starts, do not run the bot on it.
+
+#### Match day: what to prepare and what the bot needs
+
+Once, before the season: `ipl calibrate` on your site, one rehearsal with `ipl demo`.
+
+Each match day, before the toss:
+
+```bash
+ipl refresh        # latest results from Cricsheet, rebuilds data/ and retrains (about a minute)
+```
+
+Team ratings, form and each ground's par score move with every result, and Cricsheet
+adds a match a day or two after it is played.
+
+At the toss, start the bot before the first ball and leave it running to the result:
+
+```bash
+ipl bot --site site.json --mode paper --record ticks.csv --league bbl \
+    --batting-first "Perth Scorchers" --bowling-first "Sydney Sixers" \
+    --venue "Perth Stadium" --par 172
+```
+
+What the probability depends on, and where each input comes from:
+
+| Input | Where it comes from | How much it matters |
+|---|---|---|
+| Score, wickets, overs, target | Read off the page on every poll | The main driver |
+| Par score for the ground | The venue's last 30 first innings, pulled toward the league average. `--par` overrides it: the market's first-innings runs line at the toss is the best figure, because it knows today's pitch | Every first-innings number is measured against it |
+| Pre-match strength of the two sides | `--prior market` (default): implied by the first tight price on the page, which already contains the toss, the XIs and the pitch. `--prior model`: the model's own Elo, form and last-known XIs, plus `--sent-in` if the side batting first lost the toss | About one for one at the start, fading through the chase |
+| League | `--league`, or worked out from the team names | Small |
+| Back and lay prices | Read off the page | Decide whether there is a trade and at what stake; with `--prior market` the first one also sets the prior |
+
+Start before the first ball: a bot started mid-match anchors its prior to a mid-match
+price, so it inherits whatever the market thinks of the play so far.
+
+Those are all the inputs. The bot prices a scoreboard reading exactly as the model
+was trained and evaluated (a test enforces it). Tested and left out because they did
+not improve the forecast reliably: who is at the crease, which bowlers have overs
+left, batting depth, runs and wickets in the last 3 overs, and the Big Bash power
+surge (research/LOG.md). So nothing has to be typed in during a match.
+
 ### 5. Watch every signal on the dashboard
 
 ```bash
@@ -152,6 +258,26 @@ scrypt hash in `~/.iplquant/dashboard.json`; five wrong attempts lock that devic
 for five minutes. To open it from your phone on the same Wi-Fi, use `--host 0.0.0.0`
 and browse to your computer's address; that is plain HTTP unless you pass `--cert`
 and `--key`, so only do it on a network you trust.
+
+### 6. Forward test
+
+```bash
+ipl forward                      # reads signals.jsonl, which the bot writes on every poll
+```
+
+For every match the bot watched to a result it compares, ball by ball, the model's
+probability with the market's price and with what happened:
+
+- log loss of the market, of the model as it ran, and of the model on its own
+  pre-match rating (lower is better; the chance that the model is the better
+  forecaster comes from resampling whole matches);
+- on the balls where model and market differed by enough to trade, which way the
+  market was wrong;
+- the paper trades: count, result, return on money risked, a 90% interval, and whether
+  the bar in [PLAN.md](PLAN.md) is met (300 trades, interval above zero).
+
+Nothing is fitted after the fact, so this is the first number in this project that
+measures the model against real prices.
 
 ## Command line
 
@@ -179,6 +305,12 @@ ipl swings
 # Run a past match through the live engine, ball by ball
 ipl replay ipl-1535465
 
+# Fetch the latest matches from Cricsheet, rebuild data/ and retrain
+ipl refresh
+
+# Score the matches the bot has watched: model against market
+ipl forward
+
 # Re-run the evaluation, or backtest on real odds once you have them
 ipl evaluate
 ipl backtest --odds-csv my_odds.csv --trades-out trades.csv
@@ -205,9 +337,11 @@ Dashboard (manual entry of score and prices): `streamlit run app.py`.
 - **Era- and league-adjusted**: scores are measured against a par for the venue and
   league, and the model has a per-league offset.
 - **Simple on purpose**: gradient-boosted trees overfit; regularised logistic
-  regression on engineered features won on tuning seasons and ships.
-- **Live safety**: a stale-score guard, stake caps, a daily loss limit, a kill switch,
-  and fills booked at the price actually matched.
+  regression on engineered features won on tuning seasons and ships. Its only live
+  inputs are the score line, a par score and a pre-match prior, so the bot prices a
+  match exactly as the model was evaluated.
+- **Live safety**: a stale-score guard, a rain guard, stake caps, a daily loss limit,
+  a kill switch, and fills booked at the price actually matched.
 
 ## Not verified
 
@@ -231,6 +365,7 @@ src/iplquant/
   odds.py       odds maths, price ladder, positions, hedging, arbitrage
   trader.py     the entry/exit rule
   live.py       live scoreboard, stale-score guard, paper ledger, match replay
+  forward.py    forward-test report from the bot's signal log
   backtest.py   market simulation, real-odds loader, backtest, summary
   swings.py     turnaround matches and the back-both-underdogs strategy
   report.py     evaluation -> reports/

@@ -154,6 +154,31 @@ def ingest(json_dir: str | Path, out_dir: str | Path, league: str = "ipl") -> tu
     return _write(matches, balls, out_dir)
 
 
+CRICSHEET_URL = "https://cricsheet.org/downloads/{code}_json.zip"
+
+
+def download(root: str | Path, codes=None, notify=print) -> Path:
+    """Fetch each league's archive from Cricsheet and unzip it into ``root/<code>/``,
+    the layout ``ingest_leagues`` reads. Cricsheet publishes a match a day or two
+    after it is played."""
+    import io
+    import urllib.request
+    import zipfile
+    root = Path(root)
+    for code in codes or LEAGUES:
+        req = urllib.request.Request(CRICSHEET_URL.format(code=code), headers={"User-Agent": "iplquant"})
+        with urllib.request.urlopen(req, timeout=180) as r:
+            z = zipfile.ZipFile(io.BytesIO(r.read()))
+        d = root / code
+        d.mkdir(parents=True, exist_ok=True)
+        # Only plain file names are written: an archive cannot place files elsewhere.
+        names = [n for n in z.namelist() if n.endswith(".json") and "/" not in n and "\\" not in n]
+        for n in names:
+            (d / n).write_bytes(z.read(n))
+        notify(f"  {code}: {len(names)} match files")
+    return root
+
+
 def ingest_leagues(root: str | Path, out_dir: str | Path) -> tuple[pd.DataFrame, pd.DataFrame]:
     """``root`` holds one sub-folder per league, named by its code in ``LEAGUES``
     (the unzipped ``<code>_json.zip`` archives from cricsheet.org/downloads)."""

@@ -17,14 +17,63 @@ DEFAULT_PROFILE = Path.home() / ".iplquant" / "browser-profile"
 _NUM = re.compile(r"\d+(?:\.\d+)?")
 
 # All reads happen in one round trip so prices and score come from the same instant.
+# With ``market`` set, runner names and prices are looked up inside the block whose
+# heading is that text ("Match Odds"), not the whole page: sites stack several markets
+# with identical rows, and a bookmaker market under the same team names must never be
+# read as exchange prices. ``suspended`` is the word the site prints over a market it
+# has suspended; prices under it are stale, so they are reported as missing.
 _READ_JS = """
 (sel) => {
-  const txt = (s) => { if (!s) return null; const e = document.querySelector(s);
-                       return e ? (e.innerText || e.textContent || '').trim() : null; };
-  return {names: sel.names.map(txt), back: sel.back.map(txt), lay: sel.lay.map(txt),
-          score: txt(sel.score), matched: sel.matched ? document.querySelectorAll(sel.matched).length : null};
+  // innerText keeps a price and the amount beside it on separate lines, but only for an
+  // element that is displayed; for a hidden one it glues "2.84" and "5450K" into one
+  // number. So a hidden element is read as its text nodes joined by newlines.
+  const text = (e) => { const t = e.getClientRects().length ? (e.innerText || '').trim() : '';
+    if (t) return t;
+    const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), parts = [];
+    while (w.nextNode()) { const v = w.currentNode.textContent.trim(); if (v) parts.push(v); }
+    return parts.join('\\n'); };
+  const txt = (s, root) => { if (!s || !root) return null; const e = root.querySelector(s);
+                             return e ? text(e) : null; };
+  let root = document;
+  if (sel.market) {
+    const want = sel.market.trim().toLowerCase();
+    const head = [...document.querySelectorAll('span,div,p,h1,h2,h3,h4,h5,button,a')].find(
+      e => e.children.length === 0 && (e.textContent || '').trim().toLowerCase() === want);
+    root = null;
+    for (let p = head; p && !root; p = p.parentElement) if (p.querySelector(sel.names[0])) root = p;
+  }
+  const live = !(sel.suspended && root && root !== document &&
+                 (root.innerText || '').toLowerCase().includes(sel.suspended.toLowerCase()));
+  const price = (s) => live ? txt(s, root) : null;
+  return {names: sel.names.map(s => txt(s, root)), back: sel.back.map(price), lay: sel.lay.map(price),
+          score: txt(sel.score, document),
+          matched: sel.matched ? document.querySelectorAll(sel.matched).length : null};
 }
 """
+
+
+_TEXT_JS = ("(s) => { const e = document.querySelector(s); "
+            "return e ? (e.innerText || e.textContent || '').trim() : null; }")
+
+
+def in_frame(selector: str) -> bool:
+    return bool(selector) and selector.startswith("frame[")
+
+
+def frame_text(page, selector: str) -> str | None:
+    """Text of an element inside an embedded frame, written 'frame[host] css'. Sites
+    often show the scorecard in a frame from another host, which the page's own
+    document cannot see into."""
+    host, _, css = selector[6:].partition("] ")
+    for f in page.frames:
+        if f is not page.main_frame and host in f.url:
+            try:
+                text = f.evaluate(_TEXT_JS, css)
+            except Exception:  # noqa: BLE001 - a frame can vanish mid-read
+                text = None
+            if text is not None:
+                return text
+    return None
 
 
 def parse_price(text: str | None) -> float | None:
@@ -110,9 +159,20 @@ class BrowserExchange:
     # ---- reading -----------------------------------------------------------
     def read(self) -> Snapshot:
         c = self.cfg
-        raw = self.page.evaluate(_READ_JS, {"names": c.runner_name, "back": c.back_price,
-                                            "lay": c.lay_price, "score": c.score or None,
-                                            "matched": c.bet_matched or None})
+        groups = {"names": c.runner_name, "back": c.back_price, "lay": c.lay_price}
+
+        def top(s):
+            return None if in_frame(s) else (s or None)
+        raw = self.page.evaluate(_READ_JS, {**{k: [top(s) for s in v] for k, v in groups.items()},
+                                            "score": top(c.score), "matched": c.bet_matched or None,
+                                            "market": c.market_title or None,
+                                            "suspended": c.suspended_text or None})
+        for k, sels in groups.items():
+            for i, s in enumerate(sels):
+                if in_frame(s):
+                    raw[k][i] = frame_text(self.page, s)
+        if in_frame(c.score):
+            raw["score"] = frame_text(self.page, c.score)
         return Snapshot(ts=time.time(), names=raw["names"],
                         back=[parse_price(x) for x in raw["back"]],
                         lay=[parse_price(x) for x in raw["lay"]],

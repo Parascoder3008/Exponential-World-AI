@@ -24,6 +24,7 @@ from . import odds as O
 from .data import FULL_INNINGS_BALLS
 from .trader import Action, TraderConfig, decide
 
+MAX_ANCHOR_SPREAD = 0.04   # back/lay gap (probability) above which a price is too loose to anchor on
 
 # --------------------------------------------------------------------------
 # Scoreboard
@@ -201,11 +202,21 @@ class LiveSession:
     def __init__(self, bundle, batting_first: str, bowling_first: str, venue: str,
                  cfg: TraderConfig | None = None, bankroll: float = 100_000.0,
                  guard: StaleGuard | None = None, ledger_path: str | Path | None = None,
-                 match_id: str = "live"):
+                 match_id: str = "live", sent_in: bool = False, par: float | None = None,
+                 prior: str = "model"):
+        """``sent_in``: the side batting first lost the toss and was put in.
+        ``par``: expected first-innings total today (e.g. the market's innings-runs
+        line); default is the venue's history. ``prior``: "model" uses the model's own
+        pre-match rating; "market" replaces it with the one implied by the first tight
+        price seen (see ``anchor_prior``) and does not trade before that."""
         self.bundle = bundle
         self.teams = (batting_first, bowling_first)
-        pm = bundle.prematch_prob(batting_first, bowling_first, venue, batting_first, "bat")
-        self.pm_a, self.par, self.league = pm["p_team1"], pm["par"], pm.get("league")
+        pm = bundle.prematch_prob(batting_first, bowling_first, venue,
+                                  bowling_first if sent_in else batting_first,
+                                  "field" if sent_in else "bat")
+        self.pm_model = self.pm_a = pm["p_team1"]
+        self.par, self.league = (pm["par"] if par is None else float(par)), pm.get("league")
+        self.prior, self.anchored = prior, prior != "market"
         self.state = MatchState()
         self.guard = guard or StaleGuard()
         self.trader = PaperTrader(cfg or TraderConfig(), bankroll, match_id)
@@ -248,11 +259,25 @@ class LiveSession:
             return 0.0
         if s.is_over:
             raise ValueError("innings is over; start the second innings or finish the match")
-        runs18, wkts18 = s.last18()
         pm_bat = self.pm_a if s.innings == 1 else 1 - self.pm_a
         p_bat = self.bundle.inplay_prob(s.innings, s.score, s.wickets, s.balls_bowled, pm_bat,
-                                        self.par, s.target, runs18, wkts18, self.league)
+                                        self.par, s.target, self.league)
         return p_bat if s.innings == 1 else 1 - p_bat
+
+    def anchor_prior(self, mid: float, lo: float = 0.15, hi: float = 0.85) -> float:
+        """Set the pre-match prior so the model agrees with the market price right now
+        (bisection: the model's probability rises with the prior). The model's own team
+        ratings are weak (pre-match log loss 0.683 against 0.693 for a coin), and the
+        market's price already contains the toss, the XIs and the pitch. Anchored, any
+        later gap between model and market comes from how each reads the play."""
+        for _ in range(16):
+            self.pm_a = (lo + hi) / 2
+            if self.prob_a() < mid:
+                lo = self.pm_a
+            else:
+                hi = self.pm_a
+        self.anchored = True
+        return self.pm_a
 
     # ---- price tick ----------------------------------------------------------
     def on_price(self, ts: float, back_a: float, lay_a: float, allow_entry: bool = True,
@@ -262,6 +287,13 @@ class LiveSession:
         if self.mid_at_score is None and self.score_ts is not None:
             self.mid_at_score = mid
         ok, why = self.guard.check(ts, self.score_ts, mid, self.mid_at_score)
+        if ok and not self.anchored:
+            if O.implied_prob(back_a) - O.implied_prob(lay_a) <= MAX_ANCHOR_SPREAD:
+                self.anchor_prior(mid)
+                self._log({"event": "prior", "ts": ts, "prior": self.pm_a, "prior_model": self.pm_model,
+                           "p_market": mid})
+            else:
+                ok, why = False, "waiting for a tight price to set the prior"
         p = min(max(self.prob_a(), 1e-4), 1 - 1e-4) if self.score_ts is not None else mid
         out = {"ts": ts, "p_model": p, "p_market": mid, "back": back_a, "lay": lay_a,
                "fresh": ok, "action": "hold", "reason": why}

@@ -45,6 +45,30 @@ def test_sync_drops_momentum_and_requires_a_target():
         MatchState().sync(2, 10, 0, 6)
 
 
+def test_a_scoreboard_reading_is_priced_exactly_as_the_model_was_trained(bundle, prepared):
+    """The bot sees only score, wickets, overs and target. Pricing that must give the
+    same number as the model gives the full ball-by-ball row it was trained on, or
+    the evaluation says nothing about the live bot."""
+    *_, states = prepared
+    for inn in (1, 2):
+        rows = states[states["innings"] == inn].iloc[[100, 5000, -300]]
+        for (_, r), want in zip(rows.iterrows(), bundle.inplay.predict(rows)):
+            got = bundle.inplay_prob(inn, r["score"], int(r["wickets"]), int(r["balls_bowled"]),
+                                     r["pm_prob"], r["par"], r["target"] if inn == 2 else None, r["league"])
+            assert got == pytest.approx(want, abs=1e-9)
+
+
+def test_anchored_prior_agrees_with_the_market_and_toss_matters(bundle):
+    s = LiveSession(bundle, "Mumbai Indians", "Chennai Super Kings", "Wankhede Stadium")
+    s.on_score(0, 1, 60, 0, 30)
+    assert abs(s.prob_a() - 0.45) > 0.05
+    s.anchor_prior(0.45)
+    assert abs(s.prob_a() - 0.45) < 0.005 and s.pm_a != s.pm_model
+    put_in = LiveSession(bundle, "Mumbai Indians", "Chennai Super Kings", "Wankhede Stadium", sent_in=True)
+    assert put_in.pm_model != s.pm_model
+    assert LiveSession(bundle, "Mumbai Indians", "Chennai Super Kings", "Wankhede Stadium", par=210).par == 210
+
+
 def test_guard_blocks_old_scores_and_unexplained_moves():
     g = StaleGuard(max_score_age=8, max_unexplained_move=0.03)
     assert g.check(100, None, 0.5, None) == (False, "no score yet")

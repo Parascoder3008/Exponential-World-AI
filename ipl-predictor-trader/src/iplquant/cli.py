@@ -58,6 +58,18 @@ def cmd_ingest(a):
     print(m.groupby("league").size().to_string())
 
 
+def cmd_refresh(a):
+    from .data import DEFAULT_DATA_DIR
+    from .ingest import download, ingest_leagues
+    from .models import train_bundle
+    print("Downloading from cricsheet.org ...")
+    m, b = ingest_leagues(download(a.dir), a.data or DEFAULT_DATA_DIR)
+    last = m.groupby("league")["date"].max()
+    print(f"{len(m)} matches. Newest match per league:\n{last.to_string()}")
+    bundle = train_bundle(a.data)
+    print(f"trained through {bundle.trained_through}; saved to {bundle.save(a.model)}")
+
+
 def cmd_train(a):
     from .models import train_bundle
     b = train_bundle(a.data)
@@ -145,6 +157,12 @@ def cmd_calibrate(a):
               "market, then press Enter here.")
         cfg.url = ex.page.url
         calibrate.run(ex.page, cfg, with_slip=not a.read_only)
+        print("\nReading the page with what you clicked:\n" + calibrate.readback(ex))
+        from pathlib import Path
+        dump = Path(a.out).with_suffix(".page.html")
+        dump.write_text("<!-- frames: " + " | ".join(f.url.split("?")[0] for f in ex.page.frames)
+                        + " -->\n" + ex.page.content(), encoding="utf-8")
+        print(f"A copy of the page is in {dump} (it stays on this computer) so the picks can be checked.")
     finally:
         print(f"\nSaved to {cfg.save(a.out)}. Missing for reading: {cfg.missing() or 'nothing'}; "
               f"for placing bets: {cfg.missing(execute=True) or 'nothing'}")
@@ -172,7 +190,22 @@ def cmd_bot(a):
                      TraderConfig(commission=a.commission, entry_edge=a.entry_edge),
                      a.bankroll, RiskLimits(a.max_risk, a.daily_loss_limit),
                      ledger_path=a.ledger, aliases=load_aliases(a.alias), record_path=a.record,
-                     signals_path=a.signals)
+                     signals_path=a.signals, sent_in=a.sent_in, par=a.par, prior=a.prior,
+                     fill_delay=a.fill_delay)
+    # A misspelt name is not an error to the model: it just gets default ratings.
+    import difflib
+    from .data import normalize_team, normalize_venue
+    known = bundle.state
+    for name, pool, what in ((normalize_team(a.batting_first), known.team_league, "team"),
+                             (normalize_team(a.bowling_first), known.team_league, "team"),
+                             (normalize_venue(a.venue), known.venue_league, "ground")):
+        if name not in pool and not (what == "ground" and a.par is not None):
+            close = difflib.get_close_matches(name, list(pool), n=3)
+            print(f"WARNING: no {what} named {name!r} in the data, so it gets a default "
+                  f"{'rating' if what == 'team' else 'par (pass --par)'}."
+                  + (f" Did you mean: {', '.join(close)}?" if close else ""))
+    print(f"Model trained through {bundle.trained_through} (`ipl refresh` fetches newer results). "
+          f"League {bot.session.league}, par {bot.session.par:.0f}, prior from the {a.prior}.")
     print(f"Mode: {a.mode}. Stop with Ctrl+C or by creating a file named STOP here.")
     try:
         _print(bot.run(poll_seconds=cfg.poll_seconds))
@@ -192,7 +225,10 @@ def cmd_practice(a):
     mock.practice_site(a.port).save(a.site_out)
     print(f"Practice exchange: http://127.0.0.1:{a.port}/index.html  ({d['title']})")
     print(f"Site file for the bot: {a.site_out}")
-    print(f"Try: ipl bot --site {a.site_out} --mode paper --batting-first \"{d['batting_first']}\" "
+    # --prior model: practice prices are the model's own plus noise, so a bot anchored to
+    # them rarely trades. --fill-delay 0: the replay is far faster than a real match.
+    print(f"Try: ipl bot --site {a.site_out} --mode paper --prior model --fill-delay 0 "
+          f"--batting-first \"{d['batting_first']}\" "
           f"--bowling-first \"{d['bowling_first']}\" --venue \"{d['venue']}\"")
     print("The page restarts the match each time it is reloaded. Ctrl+C to stop the server.")
     try:
@@ -235,6 +271,30 @@ def cmd_dashboard(a):
         srv.serve_forever()
     except KeyboardInterrupt:
         srv.shutdown()
+
+
+def cmd_forward(a):
+    from pathlib import Path
+    from . import forward
+    from .models import Bundle
+    try:
+        bundle = Bundle.load(a.model)
+    except FileNotFoundError:
+        bundle = None
+    import pandas as pd
+    from .data import DEFAULT_DATA_DIR, normalize_team
+    res = pd.read_csv(Path(a.data or DEFAULT_DATA_DIR) / "matches.csv",
+                      usecols=["date", "team1", "team2", "winner"], parse_dates=["date"])
+    for col in ("team1", "team2", "winner"):
+        res[col] = res[col].map(normalize_team)
+    try:
+        r = forward.report(a.signals, bundle, a.entry_edge, results=res)
+    except FileNotFoundError:
+        raise SystemExit(f"no signals file at {a.signals} - it is written by `ipl bot`")
+    text = forward.to_markdown(r)
+    print(text)
+    if a.out:
+        Path(a.out).write_text(text, encoding="utf-8")
 
 
 def cmd_demo(a):
@@ -365,6 +425,10 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("json_dir"); sp.add_argument("--out", default="data")
     sp.add_argument("--league", default="ipl", help="league code when json_dir is a single league")
 
+    sp = add("refresh", cmd_refresh, "download the latest matches from Cricsheet, rebuild data/, retrain")
+    sp.add_argument("--dir", default="leagues", help="where the downloaded match files are kept")
+    sp.add_argument("--data"); sp.add_argument("--model")
+
     sp = add("train", cmd_train, "train on all data and save the model bundle")
     sp.add_argument("--data"); sp.add_argument("--model")
 
@@ -397,6 +461,15 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--batting-first", required=True); sp.add_argument("--bowling-first", required=True)
     sp.add_argument("--venue", required=True); sp.add_argument("--league", help="e.g. ipl, bbl, psl")
     sp.add_argument("--alias", help="page name=team name pairs, e.g. 'MI=Mumbai Indians,CSK=Chennai Super Kings'")
+    sp.add_argument("--sent-in", action="store_true",
+                    help="the side batting first lost the toss and was put in")
+    sp.add_argument("--par", type=float, help="expected first-innings total today, e.g. the "
+                    "market's innings-runs line (default: this venue's history)")
+    sp.add_argument("--fill-delay", type=float, default=5.0,
+                    help="paper mode: seconds the exchange holds an in-play bet before matching it "
+                    "(shown on the market page); the bet is booked at the price after that wait")
+    sp.add_argument("--prior", choices=("market", "model"), default="market",
+                    help="market: start from the price on the page; model: the model's own team ratings")
     sp.add_argument("--bankroll", type=float, default=10_000.0)
     sp.add_argument("--max-risk", type=float, default=100.0, help="money at risk per new position")
     sp.add_argument("--daily-loss-limit", type=float, default=300.0)
@@ -424,6 +497,11 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--password-file", help="where the hashed password is kept")
     sp.add_argument("--cert", help="TLS certificate file, to serve over HTTPS")
     sp.add_argument("--key", help="TLS private key file")
+
+    sp = add("forward", cmd_forward, "forward-test report: model against the market on the matches the bot logged")
+    sp.add_argument("--signals", default="signals.jsonl"); sp.add_argument("--model")
+    sp.add_argument("--data", help="match data, for results the bot did not see")
+    sp.add_argument("--entry-edge", type=float, default=0.04); sp.add_argument("--out")
 
     sp = add("demo", cmd_demo, "replay recent matches on the practice exchange with the bot trading them")
     sp.add_argument("--leagues", nargs="+", default=["ipl", "bbl"])

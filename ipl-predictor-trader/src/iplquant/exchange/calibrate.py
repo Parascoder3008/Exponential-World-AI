@@ -9,7 +9,9 @@ item. The result is a small JSON file you pass to ``ipl bot --site``.
 from __future__ import annotations
 
 import time
+from urllib.parse import urlsplit
 
+from .browser import frame_text, in_frame
 from .config import SiteConfig
 
 PICKER_JS = r"""
@@ -70,29 +72,70 @@ SLIP_STEPS = [
 ]
 
 
+def _each(page, js: str) -> list:
+    """Run ``js`` in the page and in every frame embedded in it."""
+    out = []
+    for f in page.frames:
+        try:
+            out.append((f, f.evaluate(js)))
+        except Exception:  # noqa: BLE001 - frames come and go
+            pass
+    return out
+
+
 def install(page) -> None:
-    page.evaluate(PICKER_JS)
+    _each(page, PICKER_JS)
+
+
+def arm(page) -> None:
+    install(page)
+    _each(page, "() => { window.__iqPick = null; window.__iqArmed = true; }")
+
+
+def picked(page) -> str | None:
+    """The selector of a click made since ``arm``, '' if skipped, None if none yet. A
+    click inside an embedded frame comes back as 'frame[host] css'."""
+    for f, v in _each(page, "() => window.__iqPick"):
+        if v is not None:
+            _each(page, "() => { window.__iqArmed = false; }")
+            if v and f is not page.main_frame:
+                return f"frame[{urlsplit(f.url).netloc or f.url}] {v}"
+            return v
+    return None
 
 
 def pick_once(page, timeout: float = 300.0) -> str | None:
     """Wait for one click. Returns a CSS selector, '' if skipped, None on timeout."""
-    install(page)
-    page.evaluate("() => { window.__iqPick = null; window.__iqArmed = true; }")
+    arm(page)
     end = time.time() + timeout
     while time.time() < end:
-        v = page.evaluate("() => window.__iqPick")
+        v = picked(page)
         if v is not None:
             return v
         page.wait_for_timeout(150)
-    page.evaluate("() => { window.__iqArmed = false; }")
+    _each(page, "() => { window.__iqArmed = false; }")
     return None
 
 
 def describe(page, selector: str) -> str:
     try:
-        return page.inner_text(selector, timeout=1000).strip().replace("\n", " ")[:60]
+        text = frame_text(page, selector) if in_frame(selector) else page.inner_text(selector, timeout=1000)
+        return (text or "?").strip().replace("\n", " ")[:60]
     except Exception:  # noqa: BLE001
         return "?"
+
+
+def readback(ex) -> str:
+    """What the bot reads with the selectors just recorded, so a wrong pick shows now
+    and not in the middle of a match."""
+    from . import scoreparse
+    snap = ex.read()
+    lines = [f"  runner {i + 1}: {snap.names[i]!r}  back {snap.back[i]}  lay {snap.lay[i]}" for i in (0, 1)]
+    sc = scoreparse.parse(snap.score_text)
+    read = (f"innings {sc.innings}, {sc.runs}/{sc.wickets} after {sc.balls} balls"
+            + (f", target {sc.target}" if sc.target else "")) if sc else (
+        "NOT READABLE as a T20 score. Without a score the bot records prices but never trades.")
+    return "\n".join(lines + [f"  score text {snap.score_text!r} -> {read}"])
 
 
 def run(page, cfg: SiteConfig, with_slip: bool = True, ask=input, say=print) -> SiteConfig:

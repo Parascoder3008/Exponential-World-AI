@@ -22,6 +22,11 @@ class SiteConfig:
     back_price: list = field(default_factory=lambda: ["", ""])
     lay_price: list = field(default_factory=lambda: ["", ""])
     score: str = ""                 # optional: element showing the live score
+    # Optional, for pages that stack several markets with identical rows: the heading of
+    # the one to read (runner and price selectors are then looked up inside that block),
+    # and the word the site prints over a suspended market (its prices are then ignored).
+    market_title: str = ""
+    suspended_text: str = ""
     # Bet slip, needed only to place bets.
     stake_input: str = ""
     odds_input: str = ""            # optional: set the price explicitly

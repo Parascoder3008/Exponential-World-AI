@@ -21,3 +21,6 @@ a second page (a live scorecard) read by the bot.
 | 11 | Batting depth: quality of batters still to come | scorecard | done (rejected) |
 | 12 | Era terms for rule changes (IPL impact player 2023+, BBL power surge 2020+) | score line | not run: tuning seasons hold no data from these eras, so testing it would spend the exam |
 | 13 | Calibration for the Big Bash only (idea taken from #6's result, so it must also pass the exam seasons) | score line | done (rejected) |
+| 14 | Big Bash power surge: balls of it unused, surge in progress, era terms | scorecard | done (rejected): tuning gain was the era, and the era terms fail the exam |
+| 15 | More matches: T20 internationals between full members, Syed Mushtaq Ali, MSL, CSA T20, Nepal PL | score line | done (rejected): worse |
+| 16 | Momentum over the last 18 balls (was in the model; the live bot could not see it) | ball-by-ball feed | done (removed from the model: worth 0.0002) |

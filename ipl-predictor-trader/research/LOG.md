@@ -71,3 +71,55 @@ Loop stopped: backlog exhausted (#12 cannot be tested without spending the exam
 seasons) and two consecutive iterations without an accepted gain.
 
 Rating: 5.0/10 (prediction 2/3, correctness 1/1, live readiness 2/2, real prices 0/4).
+
+## Iteration 4 (2026-11-18): power surge, more data, momentum - model made simpler
+
+| Experiment | Tuning log loss | Delta | P(better) | IPL | BBL |
+|---|---|---|---|---|---|
+| 14a: Big Bash power surge balls unused | 0.5310 | -0.0012 | 0.91 | 0.5547 | 0.5018 |
+| 14b: 14a + surge in progress | 0.5309 | -0.0012 | 0.92 | 0.5547 | 0.5017 |
+| 14c: surge-era terms only (Big Bash since Dec 2020, and its first 10 overs) | 0.5309 | -0.0012 | 0.90 | 0.5547 | 0.5016 |
+| 14d: 14c + surge balls unused | 0.5312 | -0.0010 | 0.82 | 0.5547 | 0.5023 |
+| 15: + T20 internationals (full members), Syed Mushtaq Ali, MSL, CSA T20, Nepal PL (2,284 more matches) | 0.5354 | +0.0033 | 0.08 | 0.5582 | 0.5073 |
+| 16: last-18-balls momentum removed | 0.5324 | +0.0002 | 0.09 | 0.5549 | 0.5046 |
+| 16c: trained with momentum, served without (what the live bot did) | 0.5327 | +0.0005 | 0.20 | 0.5546 | 0.5057 |
+
+Exam seasons, looked at for the two changes that passed or were due to ship:
+- 14c: 0.5329 -> 0.5391 (BBL 0.5225 -> **0.5405**). Fails, like the Big Bash calibration
+  in iteration 3: the second Big Bash-only adjustment to fit the tuning seasons and
+  break on the exam.
+- 16 (momentum removed): 0.5329 -> 0.5335, inside the 0.001 allowed.
+- 16c (momentum blank at serving time): 0.5329 -> 0.5310, better, where tuning said
+  worse. Not explained. One candidate: a blank wicket count nudges every probability
+  toward the side batting, and the report's calibration table shows the model about a
+  point too low on that side in every bin for 2021-2026. A one-point bias is worth about
+  0.0002 of log loss, so correcting it could not pass the bar; left as it is.
+
+Reading:
+- Power surge: the tuning gain in 14a is the era, not the surge. Era terms alone match it
+  (14c), the surge state adds nothing on top (14d against 14c: +0.0003, P 0.15), and the
+  era terms fail the exam. So the bot does not need to be told when the surge is taken.
+- More data from other competitions makes IPL and Big Bash forecasts worse. The model is
+  fitted to how franchise leagues play; internationals and domestic trophies play
+  differently. The 11 leagues stay.
+- Momentum is worth 0.0002, a fifth of what a feature has to earn. It mattered for
+  another reason: the bot reads a scoreboard and was serving the model with momentum
+  blank, so the model that ran live was not the model in the report. Removed from the
+  in-play model (rule fixed in exp_batch5.py before running). The bot now prices a
+  scoreboard reading exactly as the model was trained; `tests/test_live.py` enforces it.
+  Walk-forward 2021-2026 after the change: 0.5110 all leagues (was 0.5107).
+- 24 variants over 4 iterations, none accepted. The score-line model is at its ceiling.
+
+Changes outside the model, made because they affect what the bot does in a match:
+- Prior: the model's own pre-match rating scores 0.683 against 0.693 for a coin and gets
+  the IPL winner 48% of the time. With it, a bot's first trade of a match is its weak
+  rating against the market's strong one. The bot now starts level with the first tight
+  price (`--prior market`), so gaps come from the play. Not validated: there are no
+  historical prices here. `ipl forward` reports both variants on every live match.
+- `--par`, `--sent-in`, a rain guard (shortened innings, revised target), name checks,
+  `ipl refresh`, `ipl forward`.
+
+Rating: 5.0/10 (prediction 2/3, correctness 1/1, live readiness 2/2, real prices 0/4).
+Live readiness was scored 2/2 before on the claim that every model input is available
+live; that is true only as of this iteration. The remaining 4 points need recorded
+prices: `ipl bot --mode paper --record ticks.csv` on the Big Bash, then `ipl forward`.

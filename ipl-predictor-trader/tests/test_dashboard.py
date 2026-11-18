@@ -1,5 +1,6 @@
 import http.client
 import json
+import os
 import threading
 
 import pytest
@@ -19,7 +20,8 @@ def test_password_store_hashes_and_verifies(tmp_path):
     s.set(PW)
     raw = (tmp_path / "pw.json").read_text()
     assert PW not in raw and "scrypt" in raw
-    assert (tmp_path / "pw.json").stat().st_mode & 0o777 == 0o600
+    if os.name != "nt":                               # Windows has no owner-only mode bits
+        assert (tmp_path / "pw.json").stat().st_mode & 0o777 == 0o600
     assert s.verify(PW) and not s.verify(PW + "x") and not s.verify("")
     (tmp_path / "pw.json").write_text("{broken")
     assert not s.verify(PW)                           # damaged file fails closed

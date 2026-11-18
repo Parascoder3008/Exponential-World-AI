@@ -203,12 +203,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         url = urlsplit(self.path)
-        if not self._same_origin():
-            return self._send(403, b"cross-site request refused")
         length = int(self.headers.get("Content-Length") or 0)
         if length > MAX_BODY:
             return self._send(413, b"too large")
+        # Read the (bounded) body before any refusal: closing a socket with unread data
+        # resets the connection on Windows and the client never sees the status.
         body = self.rfile.read(length).decode("utf-8", "replace") if length else ""
+        if not self._same_origin():
+            return self._send(403, b"cross-site request refused")
         if url.path == "/login":
             ip = self._ip()
             wait = self.throttle.blocked(ip)

@@ -26,8 +26,8 @@ If the system cannot reach that bar on the demo account, it does not get real mo
 
 - 5,532 matches in 11 leagues. In-play held-out log loss 0.511 across leagues, 0.535 on
   the IPL (the reference-repo approach: 0.605 and 0.584). Well calibrated.
-- Turnaround matches are common: in 44% of 2,447 held-out matches both sides traded at
-  3.0 or longer. Backing both underdogs nets about zero at fair prices and -4.7% after
+- Turnaround matches are common: in 43% of 2,447 held-out matches both sides traded at
+  3.0 or longer. Backing both underdogs loses 2.3% at fair prices and 7.1% after
   spread and commission. The hint from the IPL alone that late first bets do better
   did not hold up across all leagues.
 - Against simulated markets, the trading rule makes money only when the market knows
@@ -40,9 +40,11 @@ If the system cannot reach that bar on the demo account, it does not get real mo
 Done: all 11 leagues ingested (`ipl ingest`), league-aware par scores and chase bias, a
 per-league offset in the in-play model, players carrying their record across leagues.
 
-Still to do, each kept only if it lowers held-out log loss: who is batting and how set
-they are, the current bowler and overs each bowler has left, batting depth to come,
-phase of play.
+Tested and rejected (research/LOG.md, 24 variants): who is batting and how set they
+are, bowling overs left, batting depth, phase of play, the Big Bash power surge, more
+matches from other competitions. Momentum over the last 18 balls was removed: it was
+worth 0.0002 and the live bot could not see it. The score-line model is at its
+ceiling; what is left to learn is in the prices.
 
 ### Phase 2 - Real-time engine and browser bot - done
 
@@ -52,15 +54,31 @@ phase of play.
   limit, kill switch; fills booked at the price the page reports.
 - Practice exchange (`ipl practice`) that replays a past match, so every mode can be
   rehearsed with no account. Tested end to end in a headless browser.
+- Added 2026-11-18: the bot starts from the market's price instead of the model's own
+  team ratings (`--prior market`), takes today's par (`--par`) and the toss
+  (`--sent-in`), stops on rain-shortened matches, and warns about misspelt names.
+  `ipl refresh` fetches new results; `ipl forward` scores the live log.
 
-### Phase 3 - Real prices from the demo site - next, needs you
+### Phase 3 - Forward test on the Big Bash - next, needs you
 
-- Calibrate the demo site: `ipl calibrate --out site.json` on your computer.
-- Run `ipl bot --mode paper --record ticks.csv` on every live T20 match. That builds
-  the dataset that does not exist anywhere for free: real score and real prices side
-  by side.
-- After enough matches, rebuild the trading and turnaround tables from those real
-  prices. This is the first real test of whether the strategy has an edge.
+A forward test: the model is frozen before each match, the bot paper-trades it live at
+the prices on the page, and `ipl forward` scores the log afterwards. No money moves.
+
+- Once: `ipl calibrate --out site.json --read-only` on the site whose prices you will
+  read, and one rehearsal with `ipl demo`.
+- Each match day: `ipl refresh`, then at the toss
+  `ipl bot --site site.json --mode paper --record ticks.csv --batting-first ... --bowling-first ... --venue ...`
+  (README, "Match day"). Let it run to the end of the match so the result is logged.
+- Any time: `ipl forward`. It reports the model's log loss against the market's on the
+  same balls, which way the market was wrong when the two disagreed, and the paper
+  result against the bar above.
+- `ticks.csv` keeps every raw reading, so a later model can be re-scored on the same
+  matches without waiting for another season.
+
+What the Big Bash alone can and cannot show: a season of about 44 matches gives about
+10,000 ball states, enough to see whether the market out-forecasts the model (it probably does)
+and whether the disagreements point the right way. It will not reach 300 trades; SA20
+and ILT20 in January and the IPL from March carry the count the rest of the way.
 
 Leagues in season soon: Big Bash (from mid-December), SA20 and ILT20 (January),
 PSL (spring), IPL (from March).
@@ -94,6 +112,6 @@ machine of yours, because this cloud session shuts down when idle.
 
 | When | What |
 |---|---|
-| Phase 3 | Python on your computer, `pip install -e ".[browser]"` and `playwright install chromium`, then `ipl calibrate` on the demo site. Or connect your computer to this session through the Claude desktop app and I can drive those steps |
-| Phase 3 | Run paper mode with `--record` on live matches and push or send me the CSV files |
+| Phase 3 | The exchange (or odds) page you will read prices from, opened and logged in by you; then `ipl calibrate --read-only` on it |
+| Phase 3 | Paper mode with `--record` on every live match, started at the toss and left running to the result |
 | Phase 5 | A funded account, a machine to run it on, and your confirmation that betting is legal where you live |

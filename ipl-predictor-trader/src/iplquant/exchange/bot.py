@@ -21,6 +21,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from .. import odds as O
+from ..data import FULL_INNINGS_BALLS
 from ..live import LiveSession
 from ..trader import TraderConfig
 from . import scoreparse
@@ -61,15 +62,18 @@ class TradingBot:
                  bankroll: float = 10_000.0, limits: RiskLimits | None = None,
                  ledger_path: str | Path | None = None, notify=print, clock=time.time,
                  aliases: dict | None = None, record_path: str | Path | None = None,
-                 signals_path: str | Path | None = None):
+                 signals_path: str | Path | None = None, sent_in: bool = False,
+                 par: float | None = None, prior: str = "market", fill_delay: float = 0.0):
         if mode not in MODES:
             raise ValueError(f"mode must be one of {MODES}")
         self.ex, self.mode, self.notify, self.clock = exchange, mode, notify, clock
         self.limits = limits or RiskLimits()
         self.team_a, self.team_b = batting_first, bowling_first
         self.aliases = aliases or {}
+        self.fill_delay, self.sleep = fill_delay, time.sleep
         self.session = LiveSession(bundle, batting_first, bowling_first, venue, cfg, bankroll,
-                                   ledger_path=ledger_path, match_id=f"{batting_first} v {bowling_first}")
+                                   ledger_path=ledger_path, match_id=f"{batting_first} v {bowling_first}",
+                                   sent_in=sent_in, par=par, prior=prior)
         if league:
             self.session.league = league
         self.idx_a: int | None = None
@@ -81,7 +85,9 @@ class TradingBot:
         self._sc = None
         self.session.log({"event": "start", "mode": mode, "batting_first": batting_first,
                           "bowling_first": bowling_first, "venue": venue,
-                          "league": self.session.league, "limits": asdict(self.limits)})
+                          "league": self.session.league, "limits": asdict(self.limits),
+                          "sent_in": sent_in, "par": self.session.par, "prior": prior,
+                          "prior_model": self.session.pm_model})
         self._signal({"event": "start", "action": "start", "reason": "bot started"})
 
     # ---- helpers -------------------------------------------------------------
@@ -93,7 +99,22 @@ class TradingBot:
         """Turn a bet on team A into clicks. Returns the bet as filled (at the price the
         page reports, which can be better than asked) or False if it did not go through."""
         if self.mode != "execute":
-            return True
+            if self.mode == "advise" or not self.fill_delay:
+                return True
+            # Paper: an in-play exchange holds every bet a few seconds before matching it.
+            # Book the bet at the price on offer after that wait, or not at all if the
+            # price has gone past what was asked, which is what the site would do.
+            self.sleep(self.fill_delay)
+            snap = self.ex.read()
+            now = (snap.back if bet.side == "back" else snap.lay)[self.idx_a]
+            ok = now is not None and (now >= bet.odds if bet.side == "back" else now <= bet.odds)
+            self.session.log({"event": "paper_order", "side": bet.side, "odds": bet.odds,
+                              "stake": round(bet.stake, 2), "ok": ok, "filled_odds": now if ok else None})
+            if not ok:
+                self.notify(f"  paper: {bet.side} at {bet.odds:.2f} not filled, price was {now} "
+                            f"after the {self.fill_delay:.0f}s bet delay")
+                return False
+            return O.Bet(bet.side, now, bet.stake, bet.tag)
         res = self.ex.place(self.idx_a, bet.side, bet.odds, bet.stake)
         self.session.log({"event": "order", "side": bet.side, "odds": bet.odds,
                           "stake": round(bet.stake, 2), "ok": res.ok, "confirmed": res.confirmed,
@@ -156,7 +177,9 @@ class TradingBot:
                "team_a": self.team_a, "team_b": self.team_b, "league": self.session.league,
                "score": snap.score_text if snap else None,
                "innings": s.innings, "runs": s.score, "wickets": s.wickets, "balls": s.balls_bowled,
-               "target": s.target, "realised": round(tr.pnl, 2)}
+               "target": s.target, "realised": round(tr.pnl, 2),
+               "par": round(self.session.par, 1), "prior": round(self.session.pm_a, 4),
+               "prior_model": round(self.session.pm_model, 4)}
         for k in ("event", "action", "reason", "side", "odds", "stake", "locked", "fresh",
                   "p_model", "p_market", "back", "lay", "a_won", "trades", "pnl", "why", "flat"):
             if k in out and out[k] is not None:
@@ -202,8 +225,20 @@ class TradingBot:
         if sc is None:
             self.unreadable += 1
         else:
+            # Rain: a shortened innings or a revised target changes what "balls left"
+            # and "runs needed" mean, and the model was fitted on full 20-over games only.
             if sc.innings == 2 and st.innings == 1:
+                # The page's own first-innings line if it shows one, else the last
+                # reading the bot took (which may be a few balls short of the end).
+                wkts, balls = sc.first[1:] if sc.first else (st.wickets, st.balls_bowled + 6)
+                seen = sc.first or self.session.score_ts is not None
+                if seen and wkts < 10 and balls < FULL_INNINGS_BALLS:
+                    return self.stop("first innings ended early (shortened match): model does not apply")
+                if sc.target is not None and sc.target <= st.score:
+                    return self.stop("revised target: model does not apply")
                 self.session.start_second_innings(ts, sc.target)
+            elif sc.innings == 2 and None not in (sc.target, st.target) and sc.target != st.target:
+                return self.stop("target changed during the chase: model does not apply")
             if sc.innings == st.innings:
                 self.session.on_score(ts, sc.innings, sc.runs, sc.wickets, sc.balls, sc.target)
         st = self.session.state
@@ -219,8 +254,12 @@ class TradingBot:
         if self._stop_requested():
             return self.stop("stop file found")
         allow = self.realised > -self.limits.daily_loss_limit
+        anchored = self.session.anchored
         out = self.session.on_price(ts, back_a, lay_a, allow_entry=allow,
                                     execute=self._execute, max_risk=self.limits.max_risk_per_trade)
+        if self.session.anchored and not anchored:
+            self.notify(f"Prior set from the market: {self.team_a} {self.session.pm_a * 100:.1f}% "
+                        f"(the model's own rating said {self.session.pm_model * 100:.1f}%).")
         if not allow and out.get("reason") == "entry blocked":
             out["reason"] = "daily loss limit reached"
         self._say(out)
