@@ -133,7 +133,13 @@ class TradingBot:
             return
         side, odds, stake = out["side"].upper(), out["odds"], out["stake"]
         verb = {"advise": "PLACE NOW", "paper": "paper", "execute": "placed"}[self.mode]
-        bell = "\a" if self.mode == "advise" else ""
+        bell = ""
+        if self.mode == "advise":  # only advise needs a human to act now
+            try:  # "\a" is silent in many Windows terminals; winsound plays through the speakers
+                import winsound
+                winsound.Beep(1000 if out["action"] == "enter" else 700, 300)
+            except (ImportError, RuntimeError):  # not Windows, or no sound device
+                bell = "\a"
         if out["action"] == "enter":
             liab = stake if out["side"] == "back" else stake * (odds - 1)
             tail = (f"(at risk {liab:,.2f})  model {out['p_model']*100:.1f}% vs market "
