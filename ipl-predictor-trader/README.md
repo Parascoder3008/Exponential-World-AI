@@ -320,6 +320,35 @@ If rain shortens the first innings or the target is revised, the bot hedges any 
 position and stops: the model was fitted on full 20-over games only. If you already
 know a match is reduced before it starts, do not run the bot on it.
 
+#### The pre-match card
+
+`T20 Trader.bat`, option 1 (or `ipl matchday`) asks for the match at the toss: league, the
+two sides and the ground (picked from numbered lists), who won the toss, both sides' odds,
+the first-innings runs line, and, if you want, the announced XIs pasted as one line each.
+It then prints a card and offers to start the bot. `ipl prematch` prints the card alone.
+
+```
+PRE-MATCH CARD   Desert Vipers (batting first) v Abu Dhabi Knight Riders
+  Model rates Desert Vipers: 50.1%  (with the last-known XIs: 50.4%)
+  Market rates Desert Vipers: 43.5%   Model is 6.6 points higher.
+  Usual first-innings score here: 165   Runs line today: 150 (-15)
+  Labels: unclear, model disagrees with market, low-scoring pitch
+```
+
+- XI names can be typed as a team sheet prints them ("Sam Curran"); they are matched to
+  the names in the data ("SM Curran") and the card lists who is in, who is out and anyone
+  it could not find. An XI changes the model's own rating only. With `--prior market`
+  (the default) the bot still starts from the market's price.
+- The labels (`clear`/`unclear`; model agrees or disagrees with the market by 5 points;
+  runs line 10 or more above or below the ground's usual score) are written into the log
+  with the match. `ipl forward` then reports paper result and log loss per label.
+- **The card does not say trade or skip.** No skip rule has been tested on real prices.
+  Record every match in paper mode; a label becomes a rule once about 30 matches under it
+  point the same way. Until then `--min-clear 0.10` (trade only `clear` matches) is an
+  untested guess, not advice.
+- There is no pitch report or weather input and no AI reading them. The runs line is the
+  market's reading of the pitch as a number, and that is what the model uses.
+
 #### Match day: what to prepare and what the bot needs
 
 Once, before the season: `ipl calibrate` on your site, one rehearsal with `ipl demo`.

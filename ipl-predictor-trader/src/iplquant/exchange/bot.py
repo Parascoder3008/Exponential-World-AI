@@ -64,7 +64,7 @@ class TradingBot:
                  aliases: dict | None = None, record_path: str | Path | None = None,
                  signals_path: str | Path | None = None, sent_in: bool = False,
                  par: float | None = None, prior: str = "market", fill_delay: float = 0.0,
-                 min_clear: float = 0.0):
+                 min_clear: float = 0.0, xi_a: list | None = None, xi_b: list | None = None):
         if mode not in MODES:
             raise ValueError(f"mode must be one of {MODES}")
         self.ex, self.mode, self.notify, self.clock = exchange, mode, notify, clock
@@ -77,7 +77,7 @@ class TradingBot:
         self.min_clear = min_clear
         self.session = LiveSession(bundle, batting_first, bowling_first, venue, cfg, bankroll,
                                    ledger_path=ledger_path, match_id=f"{batting_first} v {bowling_first}",
-                                   sent_in=sent_in, par=par, prior=prior)
+                                   sent_in=sent_in, par=par, prior=prior, xi_a=xi_a, xi_b=xi_b)
         if league:
             self.session.league = league
         self.idx_a: int | None = None
@@ -188,7 +188,8 @@ class TradingBot:
                "score": snap.score_text if snap else None,
                "innings": s.innings, "runs": s.score, "wickets": s.wickets, "balls": s.balls_bowled,
                "target": s.target, "realised": round(tr.pnl, 2),
-               "par": round(self.session.par, 1), "prior": round(self.session.pm_a, 4),
+               "par": round(self.session.par, 1), "par_venue": round(self.session.par_venue, 1),
+               "prior": round(self.session.pm_a, 4),
                "prior_model": round(self.session.pm_model, 4)}
         for k in ("event", "action", "reason", "side", "odds", "stake", "locked", "fresh",
                   "p_model", "p_market", "back", "lay", "a_won", "trades", "pnl", "why", "flat"):

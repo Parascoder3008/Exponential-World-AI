@@ -43,7 +43,7 @@ rem ---- menu ------------------------------------------------------------------
 :menu
 echo.
 echo   T20 Trader
-echo   1  Match day: run the bot on a live match
+echo   1  Match day: pre-match card, then run the bot on a live match
 echo   2  Dashboard: watch the bot's signals (opens in the browser)
 echo   3  Predictor: type in a score, get win chances and fair odds
 echo   4  Update: fetch the latest results and retrain
@@ -78,38 +78,9 @@ start "T20 predictor" cmd /k ""%~dp0.venv\Scripts\python.exe" -m streamlit run a
 goto menu
 
 :match
-echo.
-echo Team names as in the data, e.g. Perth Scorchers, Sydney Sixers, Desert Vipers.
-set BAT=
-set BOWL=
-set VENUE=
-set LEAGUE=
-set PAR=
-set MODE=paper
-set EXTRA=
-set /p BAT=Team batting FIRST:
-set /p BOWL=Team bowling first:
-set /p VENUE=Ground (e.g. Perth Stadium):
-set /p LEAGUE=League code (bbl, ilt, sat, ipl, psl ...):
-set /p PAR=First-innings runs line at the toss (Enter to use the ground's history):
-set /p MODE=Mode: paper (log only), advise (you click), execute (bot clicks) [paper]:
-if not "%PAR%"=="" set EXTRA=--par %PAR%
-if not "%LEAGUE%"=="" set EXTRA=%EXTRA% --league %LEAGUE%
-if /i not "%MODE%"=="execute" goto run
-echo.
-echo EXECUTE places bets on whatever account the browser is logged into.
-set SURE=
-set /p SURE=Type PLACE BETS to go on:
-if not "%SURE%"=="PLACE BETS" echo Not confirmed. & goto menu
-set EXTRA=%EXTRA% --yes-place-bets
-
-:run
-echo.
-echo A browser window opens. Log in (or click Demo login), open the match, then press Enter here.
-echo Keep that window open and visible: the scoreboard does not load in a hidden browser.
-echo The PC is kept awake while the bot runs. To stop: Ctrl+C, or create a file named STOP here.
-".venv\Scripts\ipl.exe" bot --site probet247.json --mode %MODE% --record ticks.csv ^
-  --batting-first "%BAT%" --bowling-first "%BOWL%" --venue "%VENUE%" %EXTRA%
+rem Asks for the match (teams, ground, toss, odds, runs line, XIs), shows the pre-match
+rem card, then starts the bot. The PC is kept awake while it runs.
+".venv\Scripts\ipl.exe" matchday
 pause
 goto menu
 

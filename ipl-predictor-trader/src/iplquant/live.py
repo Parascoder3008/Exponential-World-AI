@@ -208,18 +208,20 @@ class LiveSession:
                  cfg: TraderConfig | None = None, bankroll: float = 100_000.0,
                  guard: StaleGuard | None = None, ledger_path: str | Path | None = None,
                  match_id: str = "live", sent_in: bool = False, par: float | None = None,
-                 prior: str = "model"):
+                 prior: str = "model", xi_a: list | None = None, xi_b: list | None = None):
         """``sent_in``: the side batting first lost the toss and was put in.
         ``par``: expected first-innings total today (e.g. the market's innings-runs
         line); default is the venue's history. ``prior``: "model" uses the model's own
         pre-match rating; "market" replaces it with the one implied by the first tight
-        price seen (see ``anchor_prior``) and does not trade before that."""
+        price seen (see ``anchor_prior``) and does not trade before that. ``xi_a``, ``xi_b``:
+        today's announced XIs (batting first, bowling first); default the last-known ones."""
         self.bundle = bundle
         self.teams = (batting_first, bowling_first)
         pm = bundle.prematch_prob(batting_first, bowling_first, venue,
                                   bowling_first if sent_in else batting_first,
-                                  "field" if sent_in else "bat")
+                                  "field" if sent_in else "bat", xi_a, xi_b)
         self.pm_model = self.pm_a = pm["p_team1"]
+        self.par_venue = pm["par"]          # the ground's usual score, whatever --par says
         self.par, self.league = (pm["par"] if par is None else float(par)), pm.get("league")
         self.prior, self.anchored = prior, prior != "market"
         self.state = MatchState()

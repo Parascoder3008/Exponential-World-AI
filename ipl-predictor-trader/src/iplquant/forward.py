@@ -21,11 +21,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import swings
+from . import prematch, swings
 
 EPS = 1e-6
 SWING_COMMISSION = 0.05
-CLEAR = 0.10       # "clear" match: the model's own pre-match rating has one side at 60%+
+CLEAR = prematch.CLEAR   # "clear" match: the model's own pre-match rating has one side at 60%+
 BAR_TRADES = 300   # PLAN.md: at least 300 trades with a 90% interval on profit above zero
 
 
@@ -66,6 +66,36 @@ def backfill(run: dict, results: pd.DataFrame) -> None:
                 & results["winner"].notna()]
     if len(m) == 1:
         run["a_won"] = bool(m.iloc[0]["winner"] == a)
+
+
+def run_tags(run: dict) -> list[str]:
+    """The pre-match card's labels for a recorded match (``prematch.tags``). The market's
+    pre-match rating is the first price the bot saw, if it was started by the first over."""
+    rows = [r for r in run["rows"] if r.get("prior_model") is not None]
+    if not rows:
+        return []
+    first = next((r for r in rows if r.get("p_market") is not None), None)
+    late = first is None or first.get("innings") != 1 or (first.get("balls") or 0) > prematch.LATE_BALLS
+    return prematch.tags(rows[0]["prior_model"], None if late else first["p_market"],
+                         rows[0].get("par"), rows[0].get("par_venue")) + (["joined late"] if late else [])
+
+
+def by_tag(done: list[dict], d: pd.DataFrame | None) -> dict:
+    """Per label: matches, paper trades and result, and both forecasters' log loss."""
+    out: dict = {}
+    for i, run in enumerate(done):
+        g = d[d["run"] == i] if d is not None else None
+        for t in run_tags(run):
+            o = out.setdefault(t, {"matches": 0, "trades": 0, "pnl": 0.0, "n": 0, "l_mkt": 0.0, "l_mod": 0.0})
+            o["matches"] += 1
+            o["trades"] += sum(1 for r in run["rows"] if r.get("action") == "enter")
+            o["pnl"] += run["pnl"]
+            if g is not None and len(g):
+                o["n"] += len(g); o["l_mkt"] += float(g["l_mkt"].sum()); o["l_mod"] += float(g["l_mod"].sum())
+    for o in out.values():
+        n, lm, lo = o.pop("n"), o.pop("l_mkt"), o.pop("l_mod")
+        o["logloss_market"], o["logloss_model"] = (lm / n, lo / n) if n else (None, None)
+    return dict(sorted(out.items()))
 
 
 def states(run: dict, bundle=None) -> pd.DataFrame:
@@ -132,6 +162,7 @@ def report(path: str | Path, bundle=None, entry_edge: float = 0.04, n_boot: int 
                 ((y[big] - d.loc[big, "p_market"]) * np.sign(edge[big])).mean() * 100)
 
         out |= swing_check(d, np.random.default_rng(seed + 1), n_boot)
+    out["by_tag"] = by_tag(done, d if frames else None)
 
     entries = [r for run in runs for r in run["rows"] if r.get("action") == "enter"]
     risk = sum(r["stake"] if r["side"] == "back" else r["stake"] * (r["odds"] - 1) for r in entries)
@@ -211,6 +242,15 @@ def to_markdown(r: dict) -> str:
         for name, s in r["swing_rules"].items():
             lines.append(f"| {name} | {s['traded']} | {s['won']} | {s['lost']} | {s['pnl']:+,.0f} | "
                          f"{s['ev_pct']:+.1f} | {s['worst']:+.0f} |")
+    if r.get("by_tag"):
+        lines += ["", "## By pre-match label", "",
+                  "A match carries several labels. A label is worth trading, or skipping, only once it has "
+                  "about 30 matches and its result and log loss point the same way.", "",
+                  "| Label | Matches | Paper trades | Result | Log loss: market | model |", "|---|---|---|---|---|---|"]
+        for t, o in r["by_tag"].items():
+            ll = lambda v: "-" if v is None else f"{v:.4f}"     # noqa: E731
+            lines.append(f"| {t} | {o['matches']} | {o['trades']} | {o['pnl']:+,.2f} | "
+                         f"{ll(o['logloss_market'])} | {ll(o['logloss_model'])} |")
     lines += ["", f"Paper trades: {r['trades']}, result {r['pnl']:+,.2f}, "
                   f"{r['roi_on_risk_pct']:+.1f}% on money risked."]
     if "pnl_ci90" in r:

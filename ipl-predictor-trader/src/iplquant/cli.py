@@ -182,6 +182,9 @@ def cmd_bot(a):
                          "logged into. Re-run with --yes-place-bets once you have checked it is "
                          "the account you mean.")
     bundle = _bundle(a)
+    from . import prematch
+    xi_a, xi_b = (prematch.resolve_players(prematch.split_names(x), bundle.state.apps)[0] or None
+                  for x in (a.xi_a, a.xi_b))
     ex = BrowserExchange(cfg, headless=a.headless).start()
     if not a.no_wait:
         input("Browser open. Log in if needed and open the match-odds market of the match, "
@@ -191,7 +194,7 @@ def cmd_bot(a):
                      a.bankroll, RiskLimits(a.max_risk, a.daily_loss_limit),
                      ledger_path=a.ledger, aliases=load_aliases(a.alias), record_path=a.record,
                      signals_path=a.signals, sent_in=a.sent_in, par=a.par, prior=a.prior,
-                     fill_delay=a.fill_delay, min_clear=a.min_clear)
+                     fill_delay=a.fill_delay, min_clear=a.min_clear, xi_a=xi_a, xi_b=xi_b)
     # A misspelt name is not an error to the model: it just gets default ratings.
     import difflib
     from .data import normalize_team, normalize_venue
@@ -216,6 +219,81 @@ def cmd_bot(a):
         _print(bot.run(poll_seconds=cfg.poll_seconds))
     finally:
         ex.close()
+
+
+def _card(a, bundle) -> dict:
+    from . import prematch
+    c = prematch.card(bundle, a.batting_first, a.bowling_first, a.venue, a.league, a.sent_in, a.par,
+                      a.odds_a, a.odds_b, prematch.split_names(a.xi_a), prematch.split_names(a.xi_b))
+    print("\n" + prematch.to_text(c) + "\n")
+    return c
+
+
+def cmd_prematch(a):
+    _card(a, _bundle(a))
+
+
+def cmd_matchday(a):
+    """Ask for the match, show the pre-match card, then start the bot."""
+    bundle = _bundle(a)
+    st = bundle.state
+
+    def ask(q, default=""):
+        return input(f"{q}{f' [{default}]' if default else ''}: ").strip() or default
+
+    def num(q):
+        while True:
+            v = ask(q + " (Enter to skip)")
+            try:
+                return float(v) if v else None
+            except ValueError:
+                print("  a number, please")
+
+    def pick(q, options):
+        """Choose by number from a list, or type a name that is not on it."""
+        for i, o in enumerate(options, 1):
+            print(f"  {i:>2}  {o}")
+        while True:
+            v = ask(q + " (number, or type the name)")
+            if v.isdigit() and 1 <= int(v) <= len(options):
+                return options[int(v) - 1]
+            if v and not v.isdigit():
+                return v
+
+    leagues = sorted(set(st.team_league.values()))
+    a.league = ask(f"League ({', '.join(leagues)})").lower() or None
+    teams = sorted(t for t, l in st.team_league.items() if l == a.league) or sorted(st.team_league)
+    a.batting_first = pick("Team batting FIRST", teams)
+    a.bowling_first = pick("Team bowling first", [t for t in teams if t != a.batting_first])
+    a.venue = pick("Ground", sorted(v for v, l in st.venue_league.items() if l == a.league))
+    a.sent_in = ask(f"Did {a.batting_first} win the toss? y/n", "y").lower().startswith("n")
+    print("From the exchange page at the toss:")
+    a.odds_a = num(f"  Odds for {a.batting_first}")
+    a.odds_b = num(f"  Odds for {a.bowling_first}")
+    a.par = num("  First-innings runs line")
+    print("Announced XIs, comma-separated on one line (Enter to use each side's last XI):")
+    a.xi_a, a.xi_b = ask(f"  {a.batting_first}"), ask(f"  {a.bowling_first}")
+    _card(a, bundle)
+
+    mode = ask("Start the bot? paper (log only), advise (you click), execute (bot clicks), n (no)", "paper").lower()
+    if mode not in ("paper", "advise", "execute"):
+        return
+    argv = ["bot", "--site", a.site, "--mode", mode, "--record", a.record,
+            "--batting-first", a.batting_first, "--bowling-first", a.bowling_first, "--venue", a.venue]
+    for flag, v in (("--league", a.league), ("--par", a.par), ("--xi-a", a.xi_a), ("--xi-b", a.xi_b),
+                    ("--model", a.model)):
+        if v:
+            argv += [flag, str(v)]
+    if a.sent_in:
+        argv.append("--sent-in")
+    if mode == "execute":
+        print("EXECUTE places bets on whatever account the browser is logged into.")
+        if input("Type PLACE BETS to go on: ").strip() != "PLACE BETS":
+            return print("Not confirmed.")
+        argv.append("--yes-place-bets")
+    print("\nA browser window opens. Log in (or click Demo login), open the match, then press Enter here.\n"
+          "Keep that window open and visible: the scoreboard does not load in a hidden browser.")
+    main(argv)
 
 
 def cmd_practice(a):
@@ -488,8 +566,25 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--ledger", default="ledger.jsonl"); sp.add_argument("--model")
     sp.add_argument("--record", help="also save every score and price reading to this CSV")
     sp.add_argument("--signals", default="signals.jsonl", help="every signal, for `ipl dashboard`")
+    sp.add_argument("--xi-a", help="today's XI of the side batting first, comma-separated "
+                    "(default: its last-known XI); it changes the model's own rating only")
+    sp.add_argument("--xi-b", help="today's XI of the side bowling first")
     sp.add_argument("--headless", action="store_true"); sp.add_argument("--no-wait", action="store_true")
     sp.add_argument("--yes-place-bets", action="store_true", help="required for execute mode")
+
+    sp = add("prematch", cmd_prematch, "pre-match card: the model's rating against the market's, with labels")
+    sp.add_argument("--batting-first", required=True); sp.add_argument("--bowling-first", required=True)
+    sp.add_argument("--venue", required=True); sp.add_argument("--league"); sp.add_argument("--model")
+    sp.add_argument("--sent-in", action="store_true", help="the side batting first lost the toss")
+    sp.add_argument("--par", type=float, help="the market's first-innings runs line today")
+    sp.add_argument("--odds-a", type=float, help="price of the side batting first at the toss")
+    sp.add_argument("--odds-b", type=float, help="price of the side bowling first")
+    sp.add_argument("--xi-a", help="announced XI of the side batting first, comma-separated")
+    sp.add_argument("--xi-b")
+
+    sp = add("matchday", cmd_matchday, "ask for the match, show the pre-match card, start the bot")
+    sp.add_argument("--site", default="probet247.json"); sp.add_argument("--record", default="ticks.csv")
+    sp.add_argument("--model")
 
     sp = add("practice", cmd_practice, "serve a practice exchange that replays a past match")
     sp.add_argument("match_id", nargs="?", default="ipl-1535465")

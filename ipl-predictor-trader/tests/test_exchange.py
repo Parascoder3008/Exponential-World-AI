@@ -235,6 +235,14 @@ def test_forward_report_scores_model_against_market(bundle, tmp_path):
     assert set(r["swing_rules"]) == set(swings.SWING_RULES) and "price_slope" in r
     assert all(s["traded"] <= 1 and s["pnl"] <= 0 for s in r["swing_rules"].values())
     assert "Swing trading on these prices" in forward.to_markdown(r)
+    # the match is filed under its pre-match labels; this bot started in the sixth over, so
+    # its first price is not a pre-match price and it is not compared with the model's rating
+    assert "joined late" in r["by_tag"] and not any("market" in t for t in r["by_tag"])
+    on_time = {"rows": [{"prior_model": 0.62, "par": 185, "par_venue": 170},
+                        {"prior_model": 0.62, "p_market": 0.55, "innings": 1, "balls": 0}]}
+    assert forward.run_tags(on_time) == ["clear", "model disagrees with market", "high-scoring pitch"]
+    assert all(o["matches"] == 1 and o["logloss_market"] == r["logloss_market"] for o in r["by_tag"].values())
+    assert "By pre-match label" in forward.to_markdown(r)
 
 
 def test_unclear_matches_are_skipped(bundle, tmp_path):
