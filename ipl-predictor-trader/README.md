@@ -27,6 +27,28 @@ and rebuilt the parts of them that do not hold up. Roadmap: [PLAN.md](PLAN.md).
 5. **Check the law where you live.** Several countries, India included, restrict or
    prohibit online betting.
 
+## Run it, or copy it to another PC
+
+Double-click **`T20 Trader.bat`**. It shows a menu: match-day bot, dashboard, predictor,
+update, forward-test report.
+
+To move it: copy this folder (or unzip `dist\T20-Trader.zip`, made by
+`git archive`) onto any Windows 10/11 PC and double-click the same file. The first run on
+each PC installs Python if it is missing, the libraries and a browser, and trains the
+model from `data/`; that takes 5-10 minutes and needs internet. A `.venv` copied from
+another PC is detected and rebuilt.
+
+It needs no AI service and no subscription. The model is an ordinary statistics file
+(`models/bundle.joblib`) that runs on the PC itself. Internet is used only for the
+exchange page and for `ipl refresh`.
+
+What does not come across in the copy, on purpose: the browser login (log in again on the
+new PC), the dashboard password, and the files a run writes (`ticks.csv`,
+`signals.jsonl`, `ledger.jsonl`). Copy those three by hand if the forward-test log
+should continue on the new PC.
+
+While the bot runs the PC and screen are kept awake. Keep the lid open and the charger in.
+
 ## Results
 
 Walk-forward on 2021-2026: each season is predicted by models trained only on earlier
@@ -119,7 +141,7 @@ score line alone), and the model picks 56% of winners before the start.
 
 ## The app
 
-Double-click **`IPL Predictor.bat`** (or run `streamlit run app.py`). The first run sets
+Double-click **`T20 Trader.bat`** and choose 3 (or run `streamlit run app.py`). The first run sets
 up Python and trains the model; after that it opens in your browser in a few seconds.
 
 - **Live match**: pick the league, the two sides and the ground, type the score. You get
@@ -227,7 +249,7 @@ read. Two things found then:
   for a matched bet (`bet_matched` is blank, so the bot books the price it asked for and
   cannot tell a matched bet from a refused one), and the site's bet delay.
 
-`Match Day.bat` asks for the teams, ground and mode and runs this command.
+`T20 Trader.bat`, option 1, asks for the teams, ground and mode and runs this command.
 
 The amounts shown under the prices are Betfair's market, not money available on this
 site, and the site's own stake limits and bet delay apply to real bets. Paper results
@@ -411,7 +433,7 @@ ipl evaluate
 ipl backtest --odds-csv my_odds.csv --trades-out trades.csv
 ```
 
-App (manual entry of score and prices): `IPL Predictor.bat` or `streamlit run app.py`.
+App (manual entry of score and prices): `T20 Trader.bat` option 3, or `streamlit run app.py`.
 
 ## What was wrong with the reference repos
 
@@ -468,7 +490,7 @@ src/iplquant/
   exchange/     browser bot: site config, calibration, score reader, bot, practice exchange
   dashboard/    password-protected live dashboard of every signal
   cli.py        the `ipl` command
-app.py          the app (Streamlit); IPL Predictor.bat opens it
+app.py          the app (Streamlit); T20 Trader.bat opens it
 ```
 
 Data: [Cricsheet](https://cricsheet.org), see [data/SOURCE.md](data/SOURCE.md).

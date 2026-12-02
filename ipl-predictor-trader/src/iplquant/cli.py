@@ -207,6 +207,11 @@ def cmd_bot(a):
     print(f"Model trained through {bundle.trained_through} (`ipl refresh` fetches newer results). "
           f"League {bot.session.league}, par {bot.session.par:.0f}, prior from the {a.prior}.")
     print(f"Mode: {a.mode}. Stop with Ctrl+C or by creating a file named STOP here.")
+    if sys.platform == "win32":
+        # Keep Windows and the screen awake until this process ends: a sleeping PC stops
+        # the bot mid-match, and the scoreboard does not update in a browser that is not shown.
+        import ctypes
+        ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001 | 0x00000002)
     try:
         _print(bot.run(poll_seconds=cfg.poll_seconds))
     finally:

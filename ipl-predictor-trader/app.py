@@ -1,4 +1,4 @@
-"""T20 win predictor app:  streamlit run app.py  (or double-click "IPL Predictor.bat")"""
+"""T20 win predictor app:  streamlit run app.py  (or double-click "T20 Trader.bat")"""
 from __future__ import annotations
 
 import json
