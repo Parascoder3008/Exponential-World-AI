@@ -1,0 +1,21 @@
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.venv/
+# Trained model bundle: rebuilt in ~15 seconds by `ipl train`
+models/
+# Raw Cricsheet match files fetched by `ipl refresh`
+leagues/
+# Files the bot and dashboard write while running
+signals.jsonl
+ledger.jsonl
+ticks.csv
+practice_site.json
+# Site files and page copies from `ipl calibrate` (a page copy can show account details)
+*.page.html
+# Try-out runs kept apart from the forward-test log
+trial_*
+STOP
+research/_cache/
+dist/
+.vercel
