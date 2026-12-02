@@ -56,6 +56,25 @@ _TEXT_JS = ("(s) => { const e = document.querySelector(s); "
             "return e ? (e.innerText || e.textContent || '').trim() : null; }")
 
 
+# The 20-over runs line ("20 Over Runs DC Adv  155 100  158 100"): the row whose label
+# starts with "20 over runs", read as [no, yes]. Found by its text, so it needs no selector.
+_LINE_JS = r"""
+() => {
+  for (const e of document.querySelectorAll('span,div,p')) {
+    if (e.children.length || !e.getClientRects().length) continue;
+    if (!/^20 over runs?\b/i.test((e.textContent || '').trim())) continue;
+    let row = e;
+    for (let i = 0; i < 6 && row.parentElement; i++) {
+      row = row.parentElement;
+      const n = row.innerText.replace(e.textContent, '').match(/\b\d{2,3}\b/g) || [];
+      if (n.length >= 3) return [+n[0], +n[2]];
+    }
+  }
+  return null;
+}
+"""
+
+
 def in_frame(selector: str) -> bool:
     return bool(selector) and selector.startswith("frame[")
 
@@ -177,6 +196,18 @@ class BrowserExchange:
                         back=[parse_price(x) for x in raw["back"]],
                         lay=[parse_price(x) for x in raw["lay"]],
                         score_text=raw["score"], matched_count=raw["matched"])
+
+    def runs_line(self) -> float | None:
+        """The first-innings runs line, if the page lists a "20 Over Runs" market: the
+        middle of its no and yes numbers. None when there is none or it does not look
+        like a T20 total."""
+        try:
+            pair = self.page.evaluate(_LINE_JS)
+        except Exception:  # noqa: BLE001 - a page mid-navigation
+            return None
+        if not pair or not (80 <= pair[0] <= pair[1] <= 300 and pair[1] - pair[0] <= 10):
+            return None
+        return (pair[0] + pair[1]) / 2
 
     # ---- placing -----------------------------------------------------------
     def _matched(self) -> int:

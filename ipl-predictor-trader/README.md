@@ -322,10 +322,25 @@ know a match is reduced before it starts, do not run the bot on it.
 
 #### The pre-match card
 
-`T20 Trader.bat`, option 1 (or `ipl matchday`) asks for the match at the toss: league, the
-two sides and the ground (picked from numbered lists), who won the toss, both sides' odds,
-the first-innings runs line, and, if you want, the announced XIs pasted as one line each.
-It then prints a card and offers to start the bot. `ipl prematch` prints the card alone.
+`T20 Trader.bat`, option 1 (or `ipl matchday`) builds the card at the toss with as little
+typing as possible:
+
+1. **The match, from Cricbuzz.** It lists the matches Cricbuzz has on now in leagues the
+   model covers; pick one by number (or paste a Cricbuzz match link). It reads the toss,
+   who bats first, the ground and both announced XIs. Before the toss those are not
+   published, so it asks instead.
+2. **The odds, from the exchange page.** A browser opens; log in, open the match, press
+   Enter. It reads both sides' prices and the "20 Over Runs" line off the page and shows
+   them as defaults you can accept or overtype.
+3. It prints the card and offers to start the bot in the same browser window.
+
+`--no-cricbuzz` and `--no-browser` switch either source off and ask instead; `ipl
+prematch` prints the card from typed values alone.
+
+Cricbuzz has no public interface: this reads two of its ordinary pages, once, when you ask
+for a card. It will break when they change their layout; anything it cannot find is asked
+for by hand. The runs line is a pre-match figure: once the innings has started the page's
+number follows the score, so skip it then.
 
 ```
 PRE-MATCH CARD   Desert Vipers (batting first) v Abu Dhabi Knight Riders

@@ -35,6 +35,7 @@ def resolve_players(names: list[str], known) -> tuple[list[str], list[str]]:
     ("V Kohli"). Returns (names to use, the ones not found). A name not found is kept as
     typed and rated as a new player (a little below the league average)."""
     pool = {k.lower(): k for k in known}
+    words = {frozenset(k.lower().split()): k for k in known}     # "Muhammad Waseem" = "Waseem Muhammad"
     by_surname: dict = {}
     for k in known:
         by_surname.setdefault(k.split()[-1].lower(), []).append(k)
@@ -43,15 +44,18 @@ def resolve_players(names: list[str], known) -> tuple[list[str], list[str]]:
         name = " ".join(raw.replace("(c)", "").replace("(wk)", "").split()).strip(" ,.")
         if not name:
             continue
-        hit = pool.get(name.lower())
+        parts = name.split()
+        hit = pool.get(name.lower()) or words.get(frozenset(name.lower().split()))
         if hit is None:
-            parts = name.split()
-            same = [k for k in by_surname.get(parts[-1].lower(), [])
-                    if len(parts) > 1 and k[0].lower() == parts[0][0].lower()]
+            # Same surname, and the first name's initial is one of the data's initials:
+            # "Dushmantha Chameera" is "PVD Chameera", "Sam Curran" is "SM Curran".
+            first = parts[0][0].lower()
+            same = [k for k in by_surname.get(parts[-1].lower(), []) if len(parts) > 1 and (
+                first in k.split()[0].lower() if k.split()[0].isupper() else k[0].lower() == first)]
             if same:                                    # several: the one who has played most
                 hit = max(same, key=lambda k: known[k])
             else:
-                close = difflib.get_close_matches(name.lower(), list(pool), n=1, cutoff=0.88)
+                close = difflib.get_close_matches(name.lower(), list(pool), n=1, cutoff=0.92)
                 hit = pool[close[0]] if close else None
         if hit is None:
             missing.append(name)

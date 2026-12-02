@@ -78,8 +78,8 @@ start "T20 predictor" cmd /k ""%~dp0.venv\Scripts\python.exe" -m streamlit run a
 goto menu
 
 :match
-rem Asks for the match (teams, ground, toss, odds, runs line, XIs), shows the pre-match
-rem card, then starts the bot. The PC is kept awake while it runs.
+rem Takes the match from Cricbuzz (toss, ground, XIs) and the odds from the exchange page,
+rem shows the pre-match card, then starts the bot. The PC is kept awake while it runs.
 ".venv\Scripts\ipl.exe" matchday
 pause
 goto menu

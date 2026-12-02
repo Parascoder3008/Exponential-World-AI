@@ -185,8 +185,13 @@ def cmd_bot(a):
     from . import prematch
     xi_a, xi_b = (prematch.resolve_players(prematch.split_names(x), bundle.state.apps)[0] or None
                   for x in (a.xi_a, a.xi_b))
-    ex = BrowserExchange(cfg, headless=a.headless).start()
-    if not a.no_wait:
+    ex = getattr(a, "ex", None)           # `ipl matchday` hands over the window it opened
+    if ex is None:
+        ex = BrowserExchange(cfg, headless=a.headless).start()
+        wait = not a.no_wait
+    else:
+        wait = False
+    if wait:
         input("Browser open. Log in if needed and open the match-odds market of the match, "
               "then press Enter to start.")
     bot = TradingBot(ex, bundle, a.mode, a.batting_first, a.bowling_first, a.venue, a.league,
@@ -233,17 +238,59 @@ def cmd_prematch(a):
     _card(a, _bundle(a))
 
 
+# Words in a Cricbuzz match title that mark a league the model covers.
+LEAGUE_WORDS = {"ilt": ("international league", "ilt20"), "bbl": ("big bash", "bbl"),
+                "ipl": ("indian premier", "ipl"), "sat": ("sa20",), "psl": ("pakistan super", "psl"),
+                "cpl": ("caribbean premier", "cpl"), "bpl": ("bangladesh premier", "bpl"),
+                "lpl": ("lanka premier", "lpl"), "mlc": ("major league cricket", "mlc"),
+                "ntb": ("t20 blast", "vitality blast"), "ssm": ("super smash",)}
+
+
+def _closest(name, pool):
+    """The entry of ``pool`` that ``name`` most likely means, ignoring case; else None."""
+    import difflib
+    low = {p.lower(): p for p in pool}
+    hit = difflib.get_close_matches((name or "").lower(), list(low), n=1, cutoff=0.75)
+    return low[hit[0]] if hit else None
+
+
+def from_cricbuzz(cb: dict, st) -> dict:
+    """Turn what Cricbuzz gave into the wizard's answers, in the data's own names. Only
+    what could be matched with confidence is returned; the wizard asks for the rest."""
+    from .data import normalize_team, normalize_venue
+    out = {}
+    teams = {t: _closest(normalize_team(t), st.team_league) or _closest(t, st.team_league) for t in cb.get("xi", {})}
+    winner = _closest(cb.get("toss_winner"), st.team_league)
+    known = [t for t in teams.values() if t]
+    if winner and len(known) == 2 and winner in known:
+        other = next(t for t in known if t != winner)
+        bats = cb.get("toss_choice") == "bat"
+        out |= {"batting_first": winner if bats else other, "bowling_first": other if bats else winner,
+                "sent_in": not bats}
+        xi = {teams[t]: names for t, names in cb["xi"].items() if teams[t]}
+        out |= {"xi_a": ", ".join(xi[out["batting_first"]]), "xi_b": ", ".join(xi[out["bowling_first"]])}
+        out["league"] = st.team_league.get(out["batting_first"])
+    venue = _closest(normalize_venue(cb.get("venue")), st.venue_league)
+    if venue:
+        out["venue"] = venue
+    return out
+
+
 def cmd_matchday(a):
-    """Ask for the match, show the pre-match card, then start the bot."""
+    """Take the match from Cricbuzz and the odds from the exchange page (asking for
+    whatever either cannot give), show the pre-match card, then start the bot."""
+    from . import cricbuzz
+    from .exchange.bot import match_runner
+    from .exchange.browser import BrowserExchange
     bundle = _bundle(a)
     st = bundle.state
 
     def ask(q, default=""):
         return input(f"{q}{f' [{default}]' if default else ''}: ").strip() or default
 
-    def num(q):
+    def num(q, default=None):
         while True:
-            v = ask(q + " (Enter to skip)")
+            v = ask(q + ("" if default else " (Enter to skip)"), f"{default:g}" if default else "")
             try:
                 return float(v) if v else None
             except ValueError:
@@ -260,23 +307,83 @@ def cmd_matchday(a):
             if v and not v.isdigit():
                 return v
 
-    leagues = sorted(set(st.team_league.values()))
-    a.league = ask(f"League ({', '.join(leagues)})").lower() or None
-    teams = sorted(t for t, l in st.team_league.items() if l == a.league) or sorted(st.team_league)
-    a.batting_first = pick("Team batting FIRST", teams)
-    a.bowling_first = pick("Team bowling first", [t for t in teams if t != a.batting_first])
-    a.venue = pick("Ground", sorted(v for v, l in st.venue_league.items() if l == a.league))
-    a.sent_in = ask(f"Did {a.batting_first} win the toss? y/n", "y").lower().startswith("n")
-    print("From the exchange page at the toss:")
-    a.odds_a = num(f"  Odds for {a.batting_first}")
-    a.odds_b = num(f"  Odds for {a.bowling_first}")
-    a.par = num("  First-innings runs line")
-    print("Announced XIs, comma-separated on one line (Enter to use each side's last XI):")
-    a.xi_a, a.xi_b = ask(f"  {a.batting_first}"), ask(f"  {a.bowling_first}")
+    # ---- 1. the match, from Cricbuzz ----------------------------------------------
+    got = {}
+    if not a.no_cricbuzz:
+        try:
+            words = [w for ws in LEAGUE_WORDS.values() for w in ws]
+            listed = [m for m in cricbuzz.live_matches() if any(w in m[1] for w in words)]
+            print("Matches on Cricbuzz now in leagues the model covers:" if listed else
+                  "Cricbuzz lists no match in a league the model covers right now.")
+            for i, (_, title) in enumerate(listed, 1):
+                print(f"  {i:>2}  {title}")
+            v = ask("Match number, or paste a Cricbuzz match link (Enter to type everything by hand)")
+            mid = listed[int(v) - 1][0] if v.isdigit() and 1 <= int(v) <= len(listed) else cricbuzz.match_id_of(v)
+            if mid:
+                cb = cricbuzz.match(mid)
+                got = from_cricbuzz(cb, st)
+                print(f"  Cricbuzz: toss {cb['toss_winner'] or 'not yet'}"
+                      + (f", chose to {cb['toss_choice']}" if cb["toss_winner"] else "")
+                      + f"; ground {cb['venue'] or 'not found'}; XIs "
+                      + (", ".join(f"{t} {len(x)}" for t, x in cb["xi"].items()) or "not announced yet"))
+                if "batting_first" not in got:
+                    print("  Teams and toss could not be taken from it yet (they appear after the toss); "
+                          "answer below.")
+        except Exception as e:  # noqa: BLE001 - their page changed or there is no connection
+            print(f"  Could not read Cricbuzz ({type(e).__name__}: {e}); answer below instead.")
+
+    if "batting_first" in got:
+        a.league, a.sent_in = got["league"], got["sent_in"]
+        a.batting_first, a.bowling_first = got["batting_first"], got["bowling_first"]
+        a.xi_a, a.xi_b = got["xi_a"], got["xi_b"]
+        print(f"  Batting first: {a.batting_first}. Bowling first: {a.bowling_first}. League: {a.league}.")
+    else:
+        leagues = sorted(set(st.team_league.values()))
+        a.league = ask(f"League ({', '.join(leagues)})").lower() or None
+        teams = sorted(t for t, l in st.team_league.items() if l == a.league) or sorted(st.team_league)
+        a.batting_first = pick("Team batting FIRST", teams)
+        a.bowling_first = pick("Team bowling first", [t for t in teams if t != a.batting_first])
+        a.sent_in = ask(f"Did {a.batting_first} win the toss? y/n", "y").lower().startswith("n")
+        print("Announced XIs, comma-separated on one line (Enter to use each side's last XI):")
+        a.xi_a, a.xi_b = ask(f"  {a.batting_first}"), ask(f"  {a.bowling_first}")
+    a.venue = got.get("venue") or pick("Ground", sorted(v for v, l in st.venue_league.items() if l == a.league))
+    if "venue" in got:
+        print(f"  Ground: {a.venue}.")
+
+    # ---- 2. the odds and the runs line, from the exchange page ---------------------
+    ex, odds, line = None, [None, None], None
+    if not a.no_browser:
+        ex = BrowserExchange(_site(a.site), headless=False).start()
+        input("\nA browser window has opened. Log in (or click Demo login), open this match's page, "
+              "then press Enter here.\nKeep that window open and visible: the scoreboard does not load "
+              "in a hidden browser.")
+        try:
+            snap = ex.read()
+            ia, ib = match_runner(snap.names, a.batting_first), match_runner(snap.names, a.bowling_first)
+            if None in (ia, ib) or ia == ib:
+                print(f"  The page shows {snap.names}, not these two sides; type the odds below.")
+            else:
+                odds = [(snap.back[i] + snap.lay[i]) / 2 if snap.back[i] and snap.lay[i] else None for i in (ia, ib)]
+            line = ex.runs_line()
+        except Exception as e:  # noqa: BLE001
+            print(f"  Could not read the page ({type(e).__name__}); type the odds below.")
+    print("Read from the page; press Enter to accept each, or type the right number." if any(odds) or line
+          else "From the exchange page:")
+    a.odds_a = num(f"  Odds for {a.batting_first}", odds[0])
+    a.odds_b = num(f"  Odds for {a.bowling_first}", odds[1])
+    a.par = num("  First-innings runs line (a pre-match figure: skip it once the match has started)", line)
     _card(a, bundle)
 
+    # ---- 3. the bot -----------------------------------------------------------------
     mode = ask("Start the bot? paper (log only), advise (you click), execute (bot clicks), n (no)", "paper").lower()
+    if mode == "execute":
+        print("EXECUTE places bets on whatever account the browser is logged into.")
+        if input("Type PLACE BETS to go on: ").strip() != "PLACE BETS":
+            print("Not confirmed.")
+            mode = "n"
     if mode not in ("paper", "advise", "execute"):
+        if ex is not None:
+            ex.close()
         return
     argv = ["bot", "--site", a.site, "--mode", mode, "--record", a.record,
             "--batting-first", a.batting_first, "--bowling-first", a.bowling_first, "--venue", a.venue]
@@ -284,16 +391,10 @@ def cmd_matchday(a):
                     ("--model", a.model)):
         if v:
             argv += [flag, str(v)]
-    if a.sent_in:
-        argv.append("--sent-in")
-    if mode == "execute":
-        print("EXECUTE places bets on whatever account the browser is logged into.")
-        if input("Type PLACE BETS to go on: ").strip() != "PLACE BETS":
-            return print("Not confirmed.")
-        argv.append("--yes-place-bets")
-    print("\nA browser window opens. Log in (or click Demo login), open the match, then press Enter here.\n"
-          "Keep that window open and visible: the scoreboard does not load in a hidden browser.")
-    main(argv)
+    argv += ["--sent-in"] * a.sent_in + ["--yes-place-bets"] * (mode == "execute")
+    args = build_parser().parse_args(argv)
+    args.ex = ex                    # the bot carries on in the window that is already open
+    args.fn(args)
 
 
 def cmd_practice(a):
@@ -585,6 +686,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp = add("matchday", cmd_matchday, "ask for the match, show the pre-match card, start the bot")
     sp.add_argument("--site", default="probet247.json"); sp.add_argument("--record", default="ticks.csv")
     sp.add_argument("--model")
+    sp.add_argument("--no-cricbuzz", action="store_true", help="type the teams, toss and XIs by hand")
+    sp.add_argument("--no-browser", action="store_true", help="type the odds by hand; card only, no bot")
 
     sp = add("practice", cmd_practice, "serve a practice exchange that replays a past match")
     sp.add_argument("match_id", nargs="?", default="ipl-1535465")
