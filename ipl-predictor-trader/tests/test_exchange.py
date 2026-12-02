@@ -33,6 +33,10 @@ def test_score_parser(text, want):
     # as read from a live page (first innings), with the scheduled overs set to 20
     ("Australia\nYet to bat\n:\nEngland\n7.61 \nCRR\n118/2\nINN 1 | 15.3/20 OV", S(1, 118, 2, 93)),
     ("Australia Yet to bat : England 7.64 CRR 112/2 DRI 14.4/20 OV", S(1, 112, 2, 88)),   # drinks
+    # seen live 2026-12-02: a finished over is written 13.6 until the next ball
+    ("Abu Dhabi Knight Riders Yet to bat : Desert Vipers 6.79 CRR 95/3 INN 1 | 13.6/20 OV", S(1, 95, 3, 84)),
+    ("A Yet to bat : B 8.00 CRR 160/5 INN 1 | 19.6/20 OV", S(1, 160, 5, 120)),
+    ("A Yet to bat : B 8.00 CRR 160/5 INN 1 | 20.6/20 OV", None),
     ("Australia Yet to bat : England 7.61 CRR 118/2 INN 1 | 15.3/50 OV", None),           # a one-day match
     ("Australia Yet to bat : England 7.61 CRR 118/2 INN 1 | 9.3/15 OV", None),            # cut by rain
     # second innings: layout inferred, the run rate says whose score is the chase

@@ -51,6 +51,8 @@ class Score:
 
 def _balls(ov: str, b: str | None) -> int | None:
     o, bb = int(ov), int(b) if b else 0
+    if bb == 6:          # the match tracker writes a finished over as 13.6, not 14.0
+        o, bb = o + 1, 0
     if bb > 5 or o > 20 or (o == 20 and bb):
         return None
     return o * 6 + bb
