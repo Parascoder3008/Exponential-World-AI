@@ -215,6 +215,20 @@ checked: how the scoreboard lays out a chase. The parser's reading of it is infe
 refuses anything that does not add up; `ticks.csv` keeps the raw text so it can be
 confirmed from the first recorded chase.
 
+Checked again on 2026-12-02 on a live ILT20 match: names, prices and scoreboard still
+read. Two things found then:
+
+- The scoreboard only loads in a visible browser window. With `--headless` its script is
+  refused, the score is never read and the bot never trades. Leave the window open.
+- The bet slip is now in `probet247.json` (stake box, odds box, Place Bet, Cancel Bet),
+  so `--mode execute` will start. Opening the slip, filling it and cancelling was checked
+  for a back and a lay; pressing Place Bet was not, because the Demo login has a balance
+  of 0. Still unknown until a funded account places one minimum bet: what the site shows
+  for a matched bet (`bet_matched` is blank, so the bot books the price it asked for and
+  cannot tell a matched bet from a refused one), and the site's bet delay.
+
+`Match Day.bat` asks for the teams, ground and mode and runs this command.
+
 The amounts shown under the prices are Betfair's market, not money available on this
 site, and the site's own stake limits and bet delay apply to real bets. Paper results
 measure the prices, not what this site would actually fill.

@@ -16,11 +16,11 @@
   "score": ".sr-lmt-plus-21-scb__wrapper",
   "market_title": "Match Odds",
   "suspended_text": "SUSPENDED",
-  "stake_input": "",
-  "odds_input": "",
-  "place_button": "",
+  "stake_input": "[title=\"Bet Slip\"]:visible [title=\"Stakes\"] input",
+  "odds_input": "#oddInput:visible",
+  "place_button": "[title=\"Bet Slip\"]:visible button:text-is(\"Place Bet\")",
   "confirm_button": "",
   "bet_matched": "",
-  "slip_cancel": "",
+  "slip_cancel": "[title=\"Bet Slip\"]:visible button:has-text(\"Cancel Bet\")",
   "poll_seconds": 1.0
 }
