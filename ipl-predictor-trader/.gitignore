@@ -18,3 +18,4 @@ trial_*
 STOP
 research/_cache/
 dist/
+.vercel

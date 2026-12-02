@@ -49,6 +49,17 @@ should continue on the new PC.
 
 While the bot runs the PC and screen are kept awake. Keep the lid open and the charger in.
 
+## Web predictor
+
+`web/` is a one-page predictor that runs the in-play model in the browser: no server, no
+install. Type the score, the par and the pre-match odds; it shows each side's chance and
+fair odds. `python web/build.py` writes the trained model into `web/model.json` (run it
+again after `ipl refresh`), and `node web/check.js` checks the page's arithmetic against
+the Python model. Deployed as a static site on Vercel from the `web` folder.
+
+The bot, the dashboard and the recorder are not on the web: they need a visible browser
+logged into the exchange on your own PC for the length of a match.
+
 ## Results
 
 Walk-forward on 2021-2026: each season is predicted by models trained only on earlier
