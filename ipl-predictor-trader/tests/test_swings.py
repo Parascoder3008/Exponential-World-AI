@@ -54,3 +54,40 @@ def test_summary_and_lead_changes():
     lc = swings.lead_changes(d)
     assert lc["both_sides_favourite_at_70"] == 0.5
     assert lc["winner_was_below_30"] == 0.5
+
+
+def test_swing_greens_up_the_same_whoever_wins():
+    # A drifts to 25% (odds 4), shortens to 50% (odds 2): lay off for 100 * (4/2 - 1).
+    p = np.array([0.6, 0.4, 0.25, 0.35, 0.5, 0.8])
+    for won in (True, False):
+        assert swings.underdog_swing(p, 0.0, won, 0.30, 0.50) == pytest.approx(100.0)
+    assert swings.underdog_swing(p, 0.0, True, 0.30, 0.50, commission=0.05) == pytest.approx(95.0)
+    # B is the side that drifts: same trade from B's side
+    assert swings.underdog_swing(1 - p, 0.0, True, 0.30, 0.50) == pytest.approx(100.0)
+
+
+def test_swing_cut_and_hold():
+    p = np.array([0.5, 0.3, 0.2, 0.15, 0.1])
+    # cut at 15%: lay off at odds 1/0.15 after backing at 1/0.3 -> 100 * (0.15/0.3 - 1)
+    assert swings.underdog_swing(p, 0.0, False, 0.30, 0.50, stop=0.15) == pytest.approx(-50.0)
+    assert swings.underdog_swing(p, 0.0, False, 0.30, 0.50) == pytest.approx(-100.0)      # held, lost
+    assert swings.underdog_swing(p, 0.0, True, 0.30, 0.50) == pytest.approx(100 * (1 / 0.3 - 1))
+    assert swings.underdog_swing(np.array([0.5, 0.55, 0.45]), 0.0, True, 0.30, 0.50) is None
+
+
+def test_spread_is_paid_on_the_way_in_and_out():
+    p = np.array([0.5, 0.3, 0.5])
+    # back at 1/(0.3+0.01), lay at 1/(0.5-0.01)
+    assert swings.underdog_swing(p, 0.01, True, 0.30, 0.50) == pytest.approx(100 * (0.49 / 0.31 - 1))
+
+
+def test_price_slope_tells_a_fair_market_from_one_that_overshoots():
+    rng = np.random.default_rng(0)
+    fair, over = [], []
+    for _ in range(300):
+        steps = rng.normal(0, 0.02, 200)
+        x = 0.5 + np.cumsum(steps)
+        fair.append(x)
+        over.append(x + 0.5 * steps)          # each move shown 1.5x, then taken back next ball
+    assert abs(swings.reversion(fair)) < 0.03
+    assert swings.reversion(over) < -0.2

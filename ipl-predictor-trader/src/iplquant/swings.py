@@ -128,3 +128,88 @@ def analyse(oos: pd.DataFrame, thresholds=THRESHOLDS) -> dict:
                                     "turnaround_pct": float(g["turned"].mean() * 100),
                                     "roi_pct": float(g["pnl"].sum() / g["staked"].sum() * 100)})
     return out
+
+
+# --------------------------------------------------------------------------
+# Swing rules that look only at prices (research/strategy_lab.py, `ipl forward`)
+# --------------------------------------------------------------------------
+# ``px`` is the mid-price probability of the selection traded, one value per ball;
+# ``h`` the half spread in probability units (a number, or one per ball from real
+# prices). Backing costs px + h, laying px - h. Stakes are 100.
+SWING_STAKE = 100.0
+SWING_RULES = {   # (back when it drifts to, lay off when it shortens to, cut when it drifts to)
+    "back at 30%, lay at 50%, cut at 15%": (0.30, 0.50, 0.15),
+    "back at 25%, lay at 70%, cut at 12%": (0.25, 0.70, 0.125),
+    "back at 30%, lay at 70%, hold if no swing": (0.30, 0.70, None),
+}
+
+
+def _first(mask, after=-1):
+    idx = np.flatnonzero(mask)
+    idx = idx[idx > after]
+    return int(idx[0]) if idx.size else None
+
+
+def _net(x, commission):
+    return x * (1 - commission) if x > 0 else x
+
+
+def back_then_lay(px, h, won, i, exit_at, commission=0.0):
+    """Back at ball i; lay off at ball ``exit_at`` so the result is the same whoever
+    wins, or hold to the result if ``exit_at`` is None."""
+    h = np.broadcast_to(h, np.shape(px))
+    o1 = 1.0 / min(px[i] + h[i], 0.999)
+    if exit_at is None:
+        return _net(SWING_STAKE * (o1 - 1) if won else -SWING_STAKE, commission)
+    o2 = 1.0 / max(px[exit_at] - h[exit_at], 1e-3)
+    return _net(SWING_STAKE * (o1 / o2 - 1), commission)
+
+
+def underdog_swing(px_a, h, a_won, entry, target, stop=None, commission=0.0):
+    """Back whichever side first drifts to ``entry`` (probability) or longer; lay it
+    off when it shortens to ``target``, or cut it when it drifts to ``stop`` (None:
+    hold to the result). None if neither side ever reached ``entry``."""
+    px_a = np.asarray(px_a, dtype=float)
+    ia, ib = _first(px_a <= entry), _first(1 - px_a <= entry)
+    if ia is None and ib is None:
+        return None
+    on_a = ib is None or (ia is not None and ia <= ib)
+    i = ia if on_a else ib
+    px, won = (px_a, a_won) if on_a else (1 - px_a, not a_won)
+    j = _first(px >= target, i)
+    k = _first(px <= stop, i) if stop is not None else None
+    e = min([x for x in (j, k) if x is not None], default=None)
+    return back_then_lay(px, h, won, i, e, commission)
+
+
+def scalp(px_a, h, a_won, up, down, repeat=False, commission=0.0):
+    """Back the favourite at the first ball; take profit when its probability is ``up``
+    higher, cut when ``down`` lower. ``repeat``: go again at once, up to 10 times."""
+    px_a = np.asarray(px_a, dtype=float)
+    total, i, n = 0.0, 0, 0
+    while i is not None and i < len(px_a) - 1 and n < (10 if repeat else 1):
+        on_a = px_a[i] >= 0.5
+        px, won = (px_a, a_won) if on_a else (1 - px_a, not a_won)
+        j, k = _first(px >= px[i] + up, i), _first(px <= px[i] - down, i)
+        e = min([x for x in (j, k) if x is not None], default=None)
+        total += back_then_lay(px, h, won, i, e)
+        n, i = n + 1, e
+    return _net(total, commission)          # commission once, on the market's net
+
+
+def reversion(paths) -> float:
+    """Slope of the next 5 balls' price move on this ball's move (probability, pooled
+    over matches). 0 for a fair market, whose price is a martingale; negative when moves
+    overshoot and fall back (swing rules can win), positive when the price lags the play
+    (they lose)."""
+    x, y = [], []
+    for p in paths:
+        d = np.diff(np.asarray(p, dtype=float))
+        if len(d) < 7:
+            continue
+        nxt = np.convolve(d, np.ones(5), "valid")[1:]       # sum of the next 5 moves
+        x.append(d[:len(nxt)]); y.append(nxt)
+    if not x:
+        return float("nan")
+    x, y = np.concatenate(x), np.concatenate(y)
+    return float((x * y).sum() / max((x * x).sum(), 1e-12))

@@ -186,13 +186,22 @@ class InPlayModel:
         return self
 
     def predict(self, s: pd.DataFrame) -> np.ndarray:
-        """P(the side batting now wins). An unknown league gets the average offset."""
+        """P(the side batting now wins). An unknown or missing league gets the average
+        offset: its league columns are set to the training mix of leagues, which the
+        scaler maps to zero. (All-zero columns would instead be no league at all, an
+        offset several points away from every real one.)"""
         p = np.full(len(s), np.nan)
+        n = len(self.leagues)
         for inn in (1, 2):
-            cols = self.cols(inn)
             mask = (s["innings"] == inn).to_numpy()
-            if mask.any():
-                p[mask] = self.models[inn].predict_proba(self._X(s.loc[mask], cols))[:, 1]
+            if not mask.any():
+                continue
+            X = self._X(s.loc[mask], self.cols(inn))
+            if n:
+                lg = s.loc[mask, "league"].to_numpy() if "league" in s else np.full(mask.sum(), None)
+                unknown = ~np.isin(lg, self.leagues)
+                X[unknown, -n:] = self.models[inn][0].mean_[-n:]
+            p[mask] = self.models[inn].predict_proba(X)[:, 1]
         return p
 
 
@@ -259,7 +268,10 @@ def walk_forward_inplay(s: pd.DataFrame, test_seasons: list[int], with_baseline:
 # --------------------------------------------------------------------------
 # First-innings total (for over/under "innings runs" lines)
 # --------------------------------------------------------------------------
-TOT = ["balls_left", "wickets_left", "score", "rel_rate", "l18", "l18w", "par", "pm_logit"]
+# No last-18-balls momentum, for the same reason as the in-play model: a scoreboard
+# reader cannot see it, and it was worth nothing here either (walk-forward 2021-2026 MAE
+# 16.33 runs without it, 16.34 with it, 16.32 trained with it and served blank).
+TOT = ["balls_left", "wickets_left", "score", "rel_rate", "par", "pm_logit"]
 TOT_BUCKETS = np.array([0, 12, 24, 36, 48, 60, 72, 84, 96, 108, 121])
 
 
@@ -379,12 +391,10 @@ class Bundle:
         return float(self.inplay.predict(s)[0])
 
     def innings_total(self, score: float, wickets: int, balls_bowled: int,
-                      pm_prob_batting: float, par: float, line: float | None = None,
-                      last18_runs: float | None = None, last18_wkts: float | None = None) -> dict:
+                      pm_prob_batting: float, par: float, line: float | None = None) -> dict:
         row = {"innings": 1, "balls_left": data.FULL_INNINGS_BALLS - balls_bowled,
                "wickets_left": 10 - wickets, "score": score,
-               "last18_runs": np.nan if last18_runs is None else last18_runs,
-               "last18_wkts": np.nan if last18_wkts is None else last18_wkts,
+               "last18_runs": np.nan, "last18_wkts": np.nan,
                "par": par, "pm_logit": float(logit(pm_prob_batting))}
         s = engineer(pd.DataFrame([row]))
         out = {"expected_total": float(self.totals.predict_total(s)[0]),

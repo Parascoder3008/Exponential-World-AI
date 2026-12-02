@@ -7,6 +7,11 @@ the ones that were on the page. Three questions are answered:
 1. Who forecast better, the model or the market? (log loss on the same match states)
 2. When the two disagreed by enough to trade, which way was the market wrong?
 3. What did the paper trades make, and does that meet the bar in PLAN.md?
+4. Does the real market overreact, the one kind of market in which trading the swings
+   (back the drifting side, lay it back when it shortens) can make money? And what
+   would the swing rules in ``swings.SWING_RULES`` have made on these exact prices?
+   (research/strategy_lab.py: against a fair market they lose the spread and
+   commission; they win only against a market whose moves overshoot.)
 """
 from __future__ import annotations
 
@@ -16,7 +21,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from . import swings
+
 EPS = 1e-6
+SWING_COMMISSION = 0.05
+CLEAR = 0.10       # "clear" match: the model's own pre-match rating has one side at 60%+
 BAR_TRADES = 300   # PLAN.md: at least 300 trades with a 90% interval on profit above zero
 
 
@@ -102,6 +111,13 @@ def report(path: str | Path, bundle=None, entry_edge: float = 0.04, n_boot: int 
         if "p_own" in d and d["p_own"].notna().any():
             k = d["p_own"].notna()
             out["logloss_model_own_prior"] = float(_ll(y[k], d.loc[k, "p_own"]).mean())
+            # The matches the model calls clearly before the start: does its own rating
+            # (teams, last-known XIs, toss, ground) beat the market there?
+            k = k & ((d["prior_model"] - 0.5).abs() >= CLEAR)
+            if k.any():
+                out |= {"clear_matches": int(d.loc[k, "run"].nunique()),
+                        "clear_logloss_market": float(d.loc[k, "l_mkt"].mean()),
+                        "clear_logloss_model_own_prior": float(_ll(y[k], d.loc[k, "p_own"]).mean())}
         # Balls of one match share one result, so resample whole matches.
         g = d.groupby("run")[["l_mkt", "l_mod"]].sum()
         diff = (g["l_mod"] - g["l_mkt"]).to_numpy()
@@ -115,6 +131,8 @@ def report(path: str | Path, bundle=None, entry_edge: float = 0.04, n_boot: int 
             out["market_error_toward_model_pts"] = float(
                 ((y[big] - d.loc[big, "p_market"]) * np.sign(edge[big])).mean() * 100)
 
+        out |= swing_check(d, np.random.default_rng(seed + 1), n_boot)
+
     entries = [r for run in runs for r in run["rows"] if r.get("action") == "enter"]
     risk = sum(r["stake"] if r["side"] == "back" else r["stake"] * (r["odds"] - 1) for r in entries)
     pnl = np.array([r["pnl"] for r in runs if r["end"]])
@@ -124,6 +142,36 @@ def report(path: str | Path, bundle=None, entry_edge: float = 0.04, n_boot: int 
         boots = rng.choice(pnl, size=(n_boot, len(pnl)), replace=True).sum(axis=1)
         out["pnl_ci90"] = [float(np.percentile(boots, 5)), float(np.percentile(boots, 95))]
         out["bar_met"] = bool(len(entries) >= BAR_TRADES and out["pnl_ci90"][0] > 0)
+    return out
+
+
+def swing_check(d: pd.DataFrame, rng, n_boot: int = 2000) -> dict:
+    """Price-move slope of the real market, and the swing rules replayed on its prices
+    (each ball's own back/lay spread, 5% commission). ``d``: one row per ball with
+    run, y (1 if team A won), p_market, back, lay."""
+    runs = [g for _, g in d.groupby("run", sort=False)]
+    paths = [g["p_market"].to_numpy(dtype=float) for g in runs]
+    out = {"price_slope": swings.reversion(paths)}
+    if len(paths) >= 2:
+        boot = [swings.reversion([paths[i] for i in rng.integers(0, len(paths), len(paths))])
+                for _ in range(min(n_boot, 500))]
+        out["price_slope_ci90"] = [float(np.nanpercentile(boot, 5)), float(np.nanpercentile(boot, 95))]
+    res = {}
+    for name, (entry, target, stop) in swings.SWING_RULES.items():
+        pnl = []
+        for g in runs:
+            back, lay = g.get("back"), g.get("lay")
+            h = 0.005 if back is None else np.nan_to_num(
+                ((1 / back.astype(float)) - (1 / lay.astype(float))).to_numpy() / 2, nan=0.005).clip(0, 0.1)
+            x = swings.underdog_swing(g["p_market"].to_numpy(dtype=float), h, bool(g["y"].iloc[0]),
+                                      entry, target, stop, SWING_COMMISSION)
+            if x is not None:
+                pnl.append(x)
+        pnl = np.array(pnl)
+        res[name] = {"traded": len(pnl), "won": int((pnl > 0).sum()), "lost": int((pnl < 0).sum()),
+                     "pnl": float(pnl.sum()), "ev_pct": float(pnl.mean()) if len(pnl) else 0.0,
+                     "worst": float(pnl.min()) if len(pnl) else 0.0}
+    out["swing_rules"] = res
     return out
 
 
@@ -138,11 +186,31 @@ def to_markdown(r: dict) -> str:
             lines.append(f"| Model on its own pre-match rating | {r['logloss_model_own_prior']:.4f} |")
         lines += ["", f"{r['ball_states']:,} ball states. Chance the model is the better forecaster "
                       f"(resampling matches): {r['prob_model_beats_market'] * 100:.0f}%."]
+        if "clear_matches" in r:
+            lines.append(f"Clear matches (the model's own rating had one side at {50 + CLEAR * 100:.0f}%+ "
+                         f"before the start): {r['clear_matches']}. Log loss there: market "
+                         f"{r['clear_logloss_market']:.4f}, model on its own rating "
+                         f"{r['clear_logloss_model_own_prior']:.4f}. Only if the model is lower here, over "
+                         f"many matches, is `--min-clear` with `--prior model` worth trading.")
         if "market_error_toward_model_pts" in r:
             lines.append(f"Model and market differed by a tradeable margin on {r['disagreements']:,} "
                          f"states; there the result went the model's way by "
                          f"{r['market_error_toward_model_pts']:+.1f} points more than the price implied "
                          f"(negative: the market was right).")
+    if "price_slope" in r:
+        ci = r.get("price_slope_ci90")
+        lines += ["", "## Swing trading on these prices", "",
+                  f"Price-move slope (next 5 balls on this ball's move): {r['price_slope']:+.3f}"
+                  + (f", 90% interval {ci[0]:+.3f} to {ci[1]:+.3f}" if ci else "") + ". "
+                  "A fair market is 0. Below 0, moves overshoot and fall back: the only kind of market in "
+                  "which the swing rules can win (strategy lab: -0.20 for a market that overshoots by half). "
+                  "Above 0, the price lags the play and the swing rules lose. Read nothing into it before "
+                  "about 30 matches.", "",
+                  "| Swing rule (100 staked per match) | Matches traded | Won | Lost | Result | Per match | Worst |",
+                  "|---|---|---|---|---|---|---|"]
+        for name, s in r["swing_rules"].items():
+            lines.append(f"| {name} | {s['traded']} | {s['won']} | {s['lost']} | {s['pnl']:+,.0f} | "
+                         f"{s['ev_pct']:+.1f} | {s['worst']:+.0f} |")
     lines += ["", f"Paper trades: {r['trades']}, result {r['pnl']:+,.2f}, "
                   f"{r['roi_on_risk_pct']:+.1f}% on money risked."]
     if "pnl_ci90" in r:

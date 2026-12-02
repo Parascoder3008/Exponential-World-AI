@@ -16,3 +16,4 @@ practice_site.json
 # Try-out runs kept apart from the forward-test log
 trial_*
 STOP
+research/_cache/

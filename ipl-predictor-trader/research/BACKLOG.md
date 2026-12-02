@@ -24,3 +24,6 @@ a second page (a live scorecard) read by the bot.
 | 14 | Big Bash power surge: balls of it unused, surge in progress, era terms | scorecard | done (rejected): tuning gain was the era, and the era terms fail the exam |
 | 15 | More matches: T20 internationals between full members, Syed Mushtaq Ali, MSL, CSA T20, Nepal PL | score line | done (rejected): worse |
 | 16 | Momentum over the last 18 balls (was in the model; the live bot could not see it) | ball-by-ball feed | done (removed from the model: worth 0.0002) |
+| 17 | Prior fades as the match goes on (prior x share bowled, prior x log balls left) | score line | done (rejected) |
+| 18 | Target against par matters less late in the chase | score line | done (rejected) |
+| 19 | Ball-by-ball dynamic programme (WASP): win probability from per-ball outcome rates, tilted to par, as a feature | score line | done (rejected): passed tuning at a wide spread, failed the exam |

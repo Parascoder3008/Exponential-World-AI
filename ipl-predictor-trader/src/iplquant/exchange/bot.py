@@ -63,7 +63,8 @@ class TradingBot:
                  ledger_path: str | Path | None = None, notify=print, clock=time.time,
                  aliases: dict | None = None, record_path: str | Path | None = None,
                  signals_path: str | Path | None = None, sent_in: bool = False,
-                 par: float | None = None, prior: str = "market", fill_delay: float = 0.0):
+                 par: float | None = None, prior: str = "market", fill_delay: float = 0.0,
+                 min_clear: float = 0.0):
         if mode not in MODES:
             raise ValueError(f"mode must be one of {MODES}")
         self.ex, self.mode, self.notify, self.clock = exchange, mode, notify, clock
@@ -71,6 +72,9 @@ class TradingBot:
         self.team_a, self.team_b = batting_first, bowling_first
         self.aliases = aliases or {}
         self.fill_delay, self.sleep = fill_delay, time.sleep
+        # Trade only matches the model's own pre-match rating (team ratings, last-known
+        # XIs, toss, ground) calls clearly: one side at least 50% + min_clear.
+        self.min_clear = min_clear
         self.session = LiveSession(bundle, batting_first, bowling_first, venue, cfg, bankroll,
                                    ledger_path=ledger_path, match_id=f"{batting_first} v {bowling_first}",
                                    sent_in=sent_in, par=par, prior=prior)
@@ -260,14 +264,18 @@ class TradingBot:
         if self._stop_requested():
             return self.stop("stop file found")
         allow = self.realised > -self.limits.daily_loss_limit
+        clear = abs(self.session.pm_model - 0.5) >= self.min_clear
         anchored = self.session.anchored
-        out = self.session.on_price(ts, back_a, lay_a, allow_entry=allow,
+        out = self.session.on_price(ts, back_a, lay_a, allow_entry=allow and clear,
                                     execute=self._execute, max_risk=self.limits.max_risk_per_trade)
         if self.session.anchored and not anchored:
             self.notify(f"Prior set from the market: {self.team_a} {self.session.pm_a * 100:.1f}% "
                         f"(the model's own rating said {self.session.pm_model * 100:.1f}%).")
-        if not allow and out.get("reason") == "entry blocked":
+        if out.get("reason") == "entry blocked" and not allow:
             out["reason"] = "daily loss limit reached"
+        elif out.get("reason") == "entry blocked" and not clear:
+            out["reason"] = (f"unclear match: the model rates {self.team_a} "
+                             f"{self.session.pm_model * 100:.0f}% before the start")
         self._say(out)
         return out
 

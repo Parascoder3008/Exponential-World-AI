@@ -123,3 +123,68 @@ Rating: 5.0/10 (prediction 2/3, correctness 1/1, live readiness 2/2, real prices
 Live readiness was scored 2/2 before on the claim that every model input is available
 live; that is true only as of this iteration. The remaining 4 points need recorded
 prices: `ipl bot --mode paper --record ticks.csv` on the Big Bash, then `ipl forward`.
+
+## Iteration 5 (2026-11-19): let the prior fade - nothing accepted
+
+| Experiment | Tuning log loss | Delta | P(better) | IPL | BBL |
+|---|---|---|---|---|---|
+| 17: prior x share of innings bowled (1st), prior x log balls left (chase) | 0.5324 | +0.0001 | 0.03 | 0.5550 | 0.5047 |
+| 17a: chase only | 0.5324 | +0.0000 | 0.03 | 0.5550 | 0.5047 |
+| 17b: first innings only | 0.5324 | +0.0000 | 0.27 | 0.5549 | 0.5046 |
+| 18: target against par x log balls left (chase) | 0.5324 | +0.0000 | 0.38 | 0.5550 | 0.5046 |
+
+Reading: the scoreboard terms already outweigh the prior as the match goes on, so a
+fading term adds nothing. 28 variants over 5 iterations, none accepted.
+
+Fixes outside the experiments, found reading the code:
+- A missing league (`ipl predict-live`, `ipl advise`, the app) gave the in-play model
+  all-zero league columns: no league at all, not the average. On an IPL chase at
+  96/3 after 12 overs needing 181 that read 45.5% against 49.0% with the league
+  given. Callers now pass the league, and an unknown one gets the training mix of
+  leagues (the average offset the docstring promised); `tests/test_models.py`
+  checks it. Walk-forward prices a league's first season (SA20, ILT20, MLC in 2023)
+  the same way now; the report barely moves (MLC 0.6144 -> 0.6145, 2023 0.5151 ->
+  0.5152), so the gain is in the callers, not the evaluation.
+- The first-innings total model kept last-18-balls momentum, which the bot cannot see.
+  Walk-forward 2021-2026 MAE: 16.34 with it, 16.33 without, 16.32 trained with it
+  and served blank. Removed.
+
+## Iteration 6 (2026-11-26): ball-by-ball dynamic programme - nothing accepted
+
+Why: every earlier feature was another transform of the same ~5,000 match results. This
+one learns from ~1.2M legal balls: the chance of each outcome (0-12 runs, wicket or not)
+for every (innings, over, wickets down), tilted per match until the expected first-innings
+total equals par, then solved exactly: P(reach the target) in a chase, and the spread of
+runs still to come in the first innings against that chase table. `sigma` averages the
+tables over a spread of tilts (uncertainty about the day's scoring level), because
+independent balls give too narrow a spread of outcomes. Code: research/wasp.py,
+exp_batch7.py. On its own the DP is far worse than the model (2023 IPL+BBL: first innings
+0.672, chase 0.525 at sigma 10), since it knows nothing of team strength or of chasers
+taking more risk when behind; the question was whether it adds to the model as a feature.
+
+| Experiment | Tuning log loss | Delta | P(better) | IPL | BBL |
+|---|---|---|---|---|---|
+| 19, sigma 0, both innings | 0.5320 | -0.0004 | 0.76 | 0.5532 | 0.5059 |
+| 19a, sigma 0, first innings | 0.5323 | -0.0001 | 0.72 | 0.5543 | 0.5050 |
+| 19b, sigma 0, chase | 0.5322 | -0.0002 | 0.74 | 0.5538 | 0.5055 |
+| 19, sigma 10, both innings | 0.5315 | -0.0009 | 0.94 | 0.5537 | 0.5042 |
+| 19a, sigma 10, first innings | 0.5318 | -0.0006 | 0.90 | 0.5545 | 0.5038 |
+| 19b, sigma 10, chase | 0.5321 | -0.0003 | 0.85 | 0.5540 | 0.5050 |
+| 19, sigma 15, both innings | 0.5313 | -0.0011 | 0.91 | 0.5541 | 0.5033 |
+| 19, sigma 20, both innings | 0.5313 | -0.0011 | 0.90 | 0.5543 | 0.5030 |
+
+Exam seasons for the two that passed: sigma 15 0.5335 -> 0.5386 (IPL 0.5392 -> 0.5446,
+BBL 0.5227 -> 0.5271, P(better) 0.006); sigma 20 0.5335 -> 0.5393. Fails clearly, on both
+leagues.
+
+Reading:
+- Third tuning pass that breaks on 2023-2026 (after Big Bash calibration and the surge
+  era terms). Anything learned in detail from older seasons - here the shape of the
+  per-ball run and wicket rates - does not carry into the impact-player, 200-a-side era,
+  even rescaled to par. The shipped model survives the shift because it only uses the
+  score line measured against par.
+- 36 variants over 6 iterations, none accepted. The model stays as it is. Before the
+  2026-27 Big Bash: tests pass (122), the shipped bundle matches the code and is trained
+  through 2026-09-20.
+
+Rating: 5.0/10 (prediction 2/3, correctness 1/1, live readiness 2/2, real prices 0/4).

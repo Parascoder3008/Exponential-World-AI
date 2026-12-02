@@ -191,7 +191,7 @@ def cmd_bot(a):
                      a.bankroll, RiskLimits(a.max_risk, a.daily_loss_limit),
                      ledger_path=a.ledger, aliases=load_aliases(a.alias), record_path=a.record,
                      signals_path=a.signals, sent_in=a.sent_in, par=a.par, prior=a.prior,
-                     fill_delay=a.fill_delay)
+                     fill_delay=a.fill_delay, min_clear=a.min_clear)
     # A misspelt name is not an error to the model: it just gets default ratings.
     import difflib
     from .data import normalize_team, normalize_venue
@@ -319,7 +319,8 @@ def _live_prob(b, a) -> dict:
     toss_w, toss_d = (a.toss_winner, a.toss_decision) if a.toss_winner else (first, "bat")
     pm = b.prematch_prob(a.batting, a.bowling, a.venue, toss_w, toss_d)
     balls = _overs_to_balls(a.overs)
-    p = b.inplay_prob(a.innings, a.score, a.wickets, balls, pm["p_team1"], pm["par"], a.target)
+    p = b.inplay_prob(a.innings, a.score, a.wickets, balls, pm["p_team1"], pm["par"], a.target,
+                      pm["league"])
     out = {"batting": a.batting, "bowling": a.bowling, "p_batting_wins": p, "p_bowling_wins": 1 - p,
            "fair_odds_batting": O.fair_odds(min(max(p, 1e-4), 1 - 1e-4)),
            "fair_odds_bowling": O.fair_odds(min(max(1 - p, 1e-4), 1 - 1e-4)),
@@ -470,6 +471,10 @@ def build_parser() -> argparse.ArgumentParser:
                     "(shown on the market page); the bet is booked at the price after that wait")
     sp.add_argument("--prior", choices=("market", "model"), default="market",
                     help="market: start from the price on the page; model: the model's own team ratings")
+    sp.add_argument("--min-clear", type=float, default=0.0,
+                    help="trade only matches the model's own pre-match rating calls clearly: one side "
+                    "at least 50%% + this, e.g. 0.10 for 60/40 (research/INFO_EDGE.md: pays only if the "
+                    "market prices the teams, XIs, toss and ground worse than the model)")
     sp.add_argument("--bankroll", type=float, default=10_000.0)
     sp.add_argument("--max-risk", type=float, default=100.0, help="money at risk per new position")
     sp.add_argument("--daily-loss-limit", type=float, default=300.0)

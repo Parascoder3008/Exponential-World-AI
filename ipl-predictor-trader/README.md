@@ -58,6 +58,83 @@ A liquid exchange market most likely sits in the bottom rows. Turnaround matches
 3.0 or longer - but backing both underdogs loses 2.3% at fair prices and 7.1% after
 costs.
 
+## Can swing trading win every match?
+
+The idea: prices in a T20 match swing a long way, so back a side while it is long,
+lay it back when it shortens, and the book is green whoever wins; do the same on
+session lines (runs in 6, 10, 15, 20 overs). `research/strategy_lab.py` tests it on
+2,447 real matches (2021-2026, 11 leagues), with prices built from the model's
+walk-forward probabilities, a stand-in for a fair market. Full tables in
+[research/STRATEGY_LAB.md](research/STRATEGY_LAB.md).
+
+- Swings are common: in 36% of matches each side was at 30% or less at some point; in
+  19% one side went from 20% or less to 80% or more.
+- Against a fair market no rule makes money. Before costs every swing rule is about
+  zero (-5% to +4% of the stake per match); a fair price is a martingale, and the
+  choice of when to get in and out changes only the shape of the results, not their
+  average. After a 1-point spread and 5% commission: -2% to -11% per match. The best
+  swing rules won 39-53% of matches and lost the rest, losing 50-100% of the stake in
+  a losing match. 21-42% of 60-match seasons ended in profit.
+- Scalping the favourite (+5 / -5 points, and similar): -2% to -4% per trade, -12% to
+  -20% per match when repeated, because every round trip pays the spread.
+- Sessions, NO a / YES a+1 at even money: every rule loses 1-4% of the money at risk.
+  A "middle" (YES early, NO after the line has climbed, NO at a lower line to cut) does
+  give the shape asked for: 79-95% of sessions end at exactly zero. But 2-9% win both
+  bets, 3-13% lose both, and the runs landing on the gap run costs more than the
+  middles earn.
+- What would make swing trading pay: a market that overreacts, every move
+  overshooting and falling back. Against one that overshoots by half, the same rules
+  make +7% to +33% per match. Against one that lags the ball they lose 10-38%. Which
+  kind the real market is cannot be known without real prices, and `ipl forward`
+  measures exactly that (below).
+- 10-20% of capital per match: even in the overreacting market the rules that make
+  +25-33% of the stake lose the whole stake in 35-75% of matches, so 10-20% a match
+  means staking 30-80% of capital each time and losing it that often. A rule that
+  never takes a big loss and makes 10-20% a match does not exist in this data, in any
+  of the four markets.
+- With no costs at all (no spread, no commission, session lines with no gap run),
+  everything comes to about zero against a fair market: swing rules -5% to +4% a
+  match, sessions -2% to +1%. Costs turn zero into a loss; removing them does not
+  turn it into a profit.
+
+Using the players, the toss and the ground to pick matches
+([research/INFO_EDGE.md](research/INFO_EDGE.md), `research/info_edge.py`). The model
+already knows team ratings, form, both playing XIs' records, the toss and the
+ground's par and chase record (the nearest thing to a pitch report in the data);
+`--par` brings in today's pitch through the market's runs line. Knowing all that
+improves the in-play forecast only a little (log loss 0.5110 against 0.5165 for the
+score line alone), and the model picks 56% of winners before the start.
+
+- If the market ignored all of it, trading only the clear matches (model 60/40 or
+  stronger before the start, 13% of matches) would make +21% of the money at risk per
+  match after costs (90% interval +12% to +30%), profitable in 96% of 60-match
+  seasons. It would still lose 39% of those matches, some by the whole stake.
+- If the market knows what the model knows, the model never disagrees with it and
+  there is nothing to trade. A real exchange prices the XIs and the toss within
+  seconds, so real results lie between these two, most likely near the second.
+- `ipl bot --min-clear 0.10` trades only the clear matches, and `ipl forward`
+  compares the model's own rating with the market on exactly those matches. Use the
+  gate with `--prior model` only once that comparison favours the model over many
+  matches.
+
+## The app
+
+Double-click **`IPL Predictor.bat`** (or run `streamlit run app.py`). The first run sets
+up Python and trains the model; after that it opens in your browser in a few seconds.
+
+- **Live match**: pick the league, the two sides and the ground, type the score. You get
+  each side's win chance with fair odds, the projected first-innings total (and the
+  chance of going over a runs line), and a trade signal against the prices you enter.
+  Before the first ball, give it the bookmaker's pre-match odds: they already know the
+  toss, the XIs and the pitch, so they make a far better starting point than the
+  model's own team ratings (which pick about 56% of winners). Same idea as the bot's
+  `--prior market`.
+- **Replay a match**: any recent match in the league, drawn ball by ball as the model
+  saw it.
+- **Before the match**, **Hedge and arbitrage**, **How good is it?**: as named.
+
+All 11 leagues are covered; nothing in the app places a bet.
+
 ## Trading from the browser
 
 The bot runs on **your** computer, in a normal browser window you log into yourself.
@@ -274,7 +351,11 @@ probability with the market's price and with what happened:
 - on the balls where model and market differed by enough to trade, which way the
   market was wrong;
 - the paper trades: count, result, return on money risked, a 90% interval, and whether
-  the bar in [PLAN.md](PLAN.md) is met (300 trades, interval above zero).
+  the bar in [PLAN.md](PLAN.md) is met (300 trades, interval above zero);
+- swing trading on the same prices: the price-move slope (0 for a fair market, below
+  0 when moves overshoot and fall back, the one case in which swing trading pays; see
+  "Can swing trading win every match?"), and what the swing rules would have made on
+  each match's real prices and spread. Give it about 30 matches before reading it.
 
 Nothing is fitted after the fact, so this is the first number in this project that
 measures the model against real prices.
@@ -316,7 +397,7 @@ ipl evaluate
 ipl backtest --odds-csv my_odds.csv --trades-out trades.csv
 ```
 
-Dashboard (manual entry of score and prices): `streamlit run app.py`.
+App (manual entry of score and prices): `IPL Predictor.bat` or `streamlit run app.py`.
 
 ## What was wrong with the reference repos
 
@@ -373,7 +454,7 @@ src/iplquant/
   exchange/     browser bot: site config, calibration, score reader, bot, practice exchange
   dashboard/    password-protected live dashboard of every signal
   cli.py        the `ipl` command
-app.py          Streamlit dashboard
+app.py          the app (Streamlit); IPL Predictor.bat opens it
 ```
 
 Data: [Cricsheet](https://cricsheet.org), see [data/SOURCE.md](data/SOURCE.md).

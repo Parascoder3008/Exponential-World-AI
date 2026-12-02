@@ -106,13 +106,14 @@ def frames(prices, start_runs=60):
             for i, p in enumerate(prices)]
 
 
-def make_bot(bundle, ex, mode="execute", tmp=None, prior="model", signals=False, **lim):
+def make_bot(bundle, ex, mode="execute", tmp=None, prior="model", signals=False, min_clear=0.0, **lim):
     clock = iter(range(10_000)).__next__
     return TradingBot(ex, bundle, mode, "Mumbai Indians", "Chennai Super Kings", "Wankhede Stadium",
                       cfg=TraderConfig(commission=0.02), bankroll=10_000,
                       limits=RiskLimits(**({"stop_file": str(tmp / "STOP")} | lim)),
                       ledger_path=tmp / "ledger.jsonl", notify=lambda *_: None, clock=lambda: float(clock()),
-                      prior=prior, signals_path=tmp / "signals.jsonl" if signals else None)
+                      prior=prior, signals_path=tmp / "signals.jsonl" if signals else None,
+                      min_clear=min_clear)
 
 
 def test_bot_opens_and_greens_with_fill_prices_recorded(bundle, tmp_path):
@@ -212,7 +213,7 @@ def test_rain_affected_matches_stop_the_bot(bundle, tmp_path, second, why):
 
 
 def test_forward_report_scores_model_against_market(bundle, tmp_path):
-    from iplquant import forward
+    from iplquant import forward, swings
     # MI bat first and lose a chase of 151.
     fs = frames([0.50, 0.52, 0.54]) + [
         ("MI 150/6 (20.0) | CSK 100/2 (12.0)", 1 / 0.305, 1 / 0.295),
@@ -226,6 +227,19 @@ def test_forward_report_scores_model_against_market(bundle, tmp_path):
     assert 0 < r["logloss_market"] < 1 and 0 < r["logloss_model"] < 1 and "logloss_model_own_prior" in r
     assert r["bar_met"] is False                         # one match is nowhere near 300 trades
     assert "Forward test" in forward.to_markdown(r)
+    # MI went from 54% to 30% and lost: the swing rules backed them at 30% and held or cut.
+    assert set(r["swing_rules"]) == set(swings.SWING_RULES) and "price_slope" in r
+    assert all(s["traded"] <= 1 and s["pnl"] <= 0 for s in r["swing_rules"].values())
+    assert "Swing trading on these prices" in forward.to_markdown(r)
+
+
+def test_unclear_matches_are_skipped(bundle, tmp_path):
+    # Same prices that open a trade in the test above, but no pre-match rating is 99% clear.
+    ex = FakeExchange(frames([0.45] * 3 + [0.55, 0.65]))
+    bot = make_bot(bundle, ex, tmp=tmp_path, min_clear=0.49)
+    reasons = [bot.step().get("reason", "") for _ in range(5)]
+    assert ex.orders == [] and bot.session.trader.n_trades == 0
+    assert any(r.startswith("unclear match") for r in reasons)
 
 
 def test_paper_fills_wait_out_the_bet_delay(bundle, tmp_path):
