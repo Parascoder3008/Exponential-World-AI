@@ -76,8 +76,9 @@ def run_tags(run: dict) -> list[str]:
         return []
     first = next((r for r in rows if r.get("p_market") is not None), None)
     late = first is None or first.get("innings") != 1 or (first.get("balls") or 0) > prematch.LATE_BALLS
-    return prematch.tags(rows[0]["prior_model"], None if late else first["p_market"],
+    return (prematch.tags(rows[0]["prior_model"], None if late else first["p_market"],
                          rows[0].get("par"), rows[0].get("par_venue")) + (["joined late"] if late else [])
+            + list(rows[0].get("ai_tags") or []))
 
 
 def by_tag(done: list[dict], d: pd.DataFrame | None) -> dict:

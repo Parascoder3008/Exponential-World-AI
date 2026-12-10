@@ -31,7 +31,7 @@ rem A .venv copied from another PC does not work here, so it is rebuilt.
 if exist .venv rmdir /s /q .venv
 %PY% -m venv .venv || goto failed
 ".venv\Scripts\python.exe" -m pip install --upgrade pip >nul
-".venv\Scripts\python.exe" -m pip install -e ".[app,browser]" || goto failed
+".venv\Scripts\python.exe" -m pip install -e ".[app,browser,ai]" || goto failed
 ".venv\Scripts\python.exe" -m playwright install chromium || goto failed
 
 :model
@@ -49,14 +49,22 @@ echo   3  Predictor: type in a score, get win chances and fair odds
 echo   4  Update: fetch the latest results and retrain
 echo   5  Report: score the matches the bot has watched (forward test)
 echo   6  Exit
+echo   7  Claude key: add or change the API key and model for the toss-time labels
 set CHOICE=
-set /p CHOICE=Choose 1-6:
+set /p CHOICE=Choose 1-7:
 if "%CHOICE%"=="1" goto match
 if "%CHOICE%"=="2" goto dashboard
 if "%CHOICE%"=="3" goto predictor
 if "%CHOICE%"=="4" goto update
 if "%CHOICE%"=="5" goto report
 if "%CHOICE%"=="6" exit /b 0
+if "%CHOICE%"=="7" goto claude
+goto menu
+
+:claude
+".venv\Scripts\python.exe" -c "import anthropic" >nul 2>&1 || ".venv\Scripts\python.exe" -m pip install "anthropic>=1.1"
+".venv\Scripts\ipl.exe" claude-key
+pause
 goto menu
 
 :update

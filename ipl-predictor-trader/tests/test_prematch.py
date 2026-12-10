@@ -68,3 +68,38 @@ def test_card_compares_model_and_market_and_takes_an_announced_xi(bundle):
     # a typo and an old model are said out loud
     odd = prematch.card(bundle, "Mumbay Indians", "Chennai Super Kings", "Wankhede Stadium", today="2099-01-01")
     assert any("Mumbay" in w for w in odd["warnings"]) and any("run Update" in w for w in odd["warnings"])
+
+
+def test_claude_labels_are_parsed_sent_once_and_counted_by_the_report(monkeypatch):
+    import types
+    import anthropic
+    from iplquant import forward, scout
+    assert scout.parse("Dew.\nLABELS: Dew expected, leans bowling first, made up") == (
+        ["ai: dew expected", "ai: leans bowling first"], "Dew.")
+    assert scout.parse("Nothing.\nLABELS: none") == ([], "Nothing.") and scout.parse("no last line")[0] == []
+
+    calls = []
+
+    class Client:                                  # stands in for the API: pauses once, then answers
+        def __init__(self, **kw):
+            self.beta = types.SimpleNamespace(messages=self)
+            self.messages = self
+
+        def create(self, **kw):
+            calls.append(kw)
+            done = len(calls) > 1
+            return types.SimpleNamespace(stop_reason="end_turn" if done else "pause_turn", content=[
+                types.SimpleNamespace(type="text", text="Rain about.\nLABELS: rain risk" if done else "")])
+    monkeypatch.setattr(anthropic, "Anthropic", Client)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
+    monkeypatch.delenv("IPL_CLAUDE_MODEL", raising=False)
+    monkeypatch.setattr(scout, "CONFIG", scout.CONFIG.with_name("no-such-file.json"))
+    assert scout.labels("Perth Scorchers", "Sydney Sixers", "Perth Stadium", "bbl", True, None, None,
+                        "2026-12-20") == (["ai: rain risk"], "Rain about.")
+    assert calls[0]["model"] == scout.DEFAULT_MODEL and calls[0]["fallbacks"] == "default"
+    assert "Sydney Sixers won the toss and chose to field" in calls[0]["messages"][0]["content"]
+    assert len(calls[1]["messages"]) == 2          # the paused turn was sent back
+
+    rows = [{"prior_model": 0.7, "ai_tags": ["ai: rain risk"]},
+            {"prior_model": 0.7, "p_market": 0.6, "innings": 1, "balls": 0}]
+    assert forward.run_tags({"rows": rows}) == ["clear", "model disagrees with market", "ai: rain risk"]

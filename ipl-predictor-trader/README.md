@@ -38,7 +38,7 @@ each PC installs Python if it is missing, the libraries and a browser, and train
 model from `data/`; that takes 5-10 minutes and needs internet. A `.venv` copied from
 another PC is detected and rebuilt.
 
-It needs no AI service and no subscription. The model is an ordinary statistics file
+It needs no AI service and no subscription (Claude's toss-time labels are optional). The model is an ordinary statistics file
 (`models/bundle.joblib`) that runs on the PC itself. Internet is used only for the
 exchange page and for `ipl refresh`.
 
@@ -361,8 +361,17 @@ PRE-MATCH CARD   Desert Vipers (batting first) v Abu Dhabi Knight Riders
   Record every match in paper mode; a label becomes a rule once about 30 matches under it
   point the same way. Until then `--min-clear 0.10` (trade only `clear` matches) is an
   untested guess, not advice.
-- There is no pitch report or weather input and no AI reading them. The runs line is the
-  market's reading of the pitch as a number, and that is what the model uses.
+- The model has no pitch report or weather input. The runs line is the market's reading of
+  the pitch as a number, and that is what the model uses.
+- **Claude's labels (optional).** With a Claude API key saved (`T20 Trader.bat`, option 7, or
+  `ipl claude-key`), the wizard asks Claude once after the card. Claude searches the web for
+  today's reports and answers with labels from a fixed list: `ai: dew expected`,
+  `ai: rain risk`, `ai: batting pitch`, `ai: bowling pitch`, `ai: key player out`,
+  `ai: leans batting first`, `ai: leans bowling first`. They are logged with the match and
+  scored per label by `ipl forward`; the bot never trades on them. One request per match,
+  none during play. The key is kept in `~/.iplquant/claude.json` on that PC, as plain text,
+  outside this folder; it is billed to the key's own Claude Console account. The default
+  model is `claude-opus-5-5`; option 7 changes it. Without a key the step is skipped.
 
 #### Match day: what to prepare and what the bot needs
 

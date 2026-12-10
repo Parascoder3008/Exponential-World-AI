@@ -64,7 +64,8 @@ class TradingBot:
                  aliases: dict | None = None, record_path: str | Path | None = None,
                  signals_path: str | Path | None = None, sent_in: bool = False,
                  par: float | None = None, prior: str = "market", fill_delay: float = 0.0,
-                 min_clear: float = 0.0, xi_a: list | None = None, xi_b: list | None = None):
+                 min_clear: float = 0.0, xi_a: list | None = None, xi_b: list | None = None,
+                 ai_tags: list | None = None):
         if mode not in MODES:
             raise ValueError(f"mode must be one of {MODES}")
         self.ex, self.mode, self.notify, self.clock = exchange, mode, notify, clock
@@ -91,8 +92,8 @@ class TradingBot:
                           "bowling_first": bowling_first, "venue": venue,
                           "league": self.session.league, "limits": asdict(self.limits),
                           "sent_in": sent_in, "par": self.session.par, "prior": prior,
-                          "prior_model": self.session.pm_model})
-        self._signal({"event": "start", "action": "start", "reason": "bot started"})
+                          "prior_model": self.session.pm_model, "ai_tags": ai_tags or []})
+        self._signal({"event": "start", "action": "start", "reason": "bot started", "ai_tags": ai_tags or None})
 
     # ---- helpers -------------------------------------------------------------
     @property
@@ -192,7 +193,7 @@ class TradingBot:
                "prior": round(self.session.pm_a, 4),
                "prior_model": round(self.session.pm_model, 4)}
         for k in ("event", "action", "reason", "side", "odds", "stake", "locked", "fresh",
-                  "p_model", "p_market", "back", "lay", "a_won", "trades", "pnl", "why", "flat"):
+                  "p_model", "p_market", "back", "lay", "a_won", "trades", "pnl", "why", "flat", "ai_tags"):
             if k in out and out[k] is not None:
                 v = out[k]
                 row[k] = round(v, 4) if isinstance(v, float) else v

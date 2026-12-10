@@ -199,7 +199,8 @@ def cmd_bot(a):
                      a.bankroll, RiskLimits(a.max_risk, a.daily_loss_limit),
                      ledger_path=a.ledger, aliases=load_aliases(a.alias), record_path=a.record,
                      signals_path=a.signals, sent_in=a.sent_in, par=a.par, prior=a.prior,
-                     fill_delay=a.fill_delay, min_clear=a.min_clear, xi_a=xi_a, xi_b=xi_b)
+                     fill_delay=a.fill_delay, min_clear=a.min_clear, xi_a=xi_a, xi_b=xi_b,
+                     ai_tags=[t.strip() for t in (a.ai_tags or "").split(",") if t.strip()])
     # A misspelt name is not an error to the model: it just gets default ratings.
     import difflib
     from .data import normalize_team, normalize_venue
@@ -380,6 +381,21 @@ def cmd_matchday(a):
     a.par = num("  First-innings runs line (a pre-match figure: skip it once the match has started)", line)
     _card(a, bundle)
 
+    # ---- 2b. Claude's labels for today (optional; logged, never traded on) ------------
+    from . import scout
+    ai_tags = []
+    if not scout.settings()[0]:
+        print("Claude labels: off (no key; menu option 7 adds one).")
+    else:
+        import datetime
+        print(f"Asking Claude ({scout.settings()[1]}) for today's conditions; up to 3 minutes ...")
+        try:
+            ai_tags, note = scout.labels(a.batting_first, a.bowling_first, a.venue, a.league, a.sent_in,
+                                         a.xi_a, a.xi_b, datetime.date.today().isoformat())
+            print(f"  {note}\n  Claude labels: {', '.join(ai_tags) or 'none'}  (logged only; the bot does not act on them)")
+        except Exception as e:  # noqa: BLE001 - no package, bad key, no connection: the match goes on
+            print(f"  Claude labels skipped ({type(e).__name__}: {str(e)[:200]}).")
+
     # ---- 3. the bot -----------------------------------------------------------------
     mode = ask("Start the bot? paper (log only), advise (you click), execute (bot clicks), n (no)", "paper").lower()
     if mode == "execute":
@@ -394,7 +410,7 @@ def cmd_matchday(a):
     argv = ["bot", "--site", a.site, "--mode", mode, "--record", a.record,
             "--batting-first", a.batting_first, "--bowling-first", a.bowling_first, "--venue", a.venue]
     for flag, v in (("--league", a.league), ("--par", a.par), ("--xi-a", a.xi_a), ("--xi-b", a.xi_b),
-                    ("--model", a.model)):
+                    ("--model", a.model), ("--ai-tags", ",".join(ai_tags))):
         if v:
             argv += [flag, str(v)]
     argv += ["--sent-in"] * a.sent_in + ["--yes-place-bets"] * (mode == "execute")
@@ -461,6 +477,33 @@ def cmd_dashboard(a):
         srv.serve_forever()
     except KeyboardInterrupt:
         srv.shutdown()
+
+
+def cmd_claude_key(a):
+    """Save the Claude API key and model the match-day wizard uses, after checking both."""
+    import getpass
+    from . import scout
+    try:
+        import anthropic
+    except ImportError:
+        raise SystemExit("the anthropic package is not installed: run  .venv\\Scripts\\python -m pip install anthropic")
+    old_key, old_model = scout.settings()
+    key = getpass.getpass("Claude API key (from platform.claude.com; typing is hidden"
+                          + (", Enter keeps the saved one" if old_key else "") + "): ").strip() or old_key
+    if not key:
+        raise SystemExit("no key given")
+    model = input(f"Model [{old_model}]: ").strip() or old_model
+    try:
+        anthropic.Anthropic(api_key=key).models.retrieve(model)
+    except anthropic.AuthenticationError:
+        raise SystemExit("That key was refused. Nothing saved.")
+    except anthropic.NotFoundError:
+        raise SystemExit(f"No model named {model!r} on this account. Nothing saved.")
+    except anthropic.APIStatusError as e:
+        raise SystemExit(f"Claude answered {e.status_code}: {e.message}. Nothing saved.")
+    except anthropic.APIConnectionError:
+        raise SystemExit("Could not reach Claude: check the internet connection. Nothing saved.")
+    print(f"Key and model work. Saved to {scout.save(key, model)} (this PC only; not part of the folder).")
 
 
 def cmd_forward(a):
@@ -676,6 +719,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--xi-a", help="today's XI of the side batting first, comma-separated "
                     "(default: its last-known XI); it changes the model's own rating only")
     sp.add_argument("--xi-b", help="today's XI of the side bowling first")
+    sp.add_argument("--ai-tags", help="Claude's toss-time labels, comma-separated; logged for `ipl forward` only")
     sp.add_argument("--headless", action="store_true"); sp.add_argument("--no-wait", action="store_true")
     sp.add_argument("--yes-place-bets", action="store_true", help="required for execute mode")
 
@@ -711,6 +755,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--password-file", help="where the hashed password is kept")
     sp.add_argument("--cert", help="TLS certificate file, to serve over HTTPS")
     sp.add_argument("--key", help="TLS private key file")
+
+    add("claude-key", cmd_claude_key, "save the Claude API key and model for the wizard's toss-time labels")
 
     sp = add("forward", cmd_forward, "forward-test report: model against the market on the matches the bot logged")
     sp.add_argument("--signals", default="signals.jsonl"); sp.add_argument("--model")
