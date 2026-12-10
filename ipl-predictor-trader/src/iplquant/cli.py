@@ -813,6 +813,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv=None) -> int:
+    if hasattr(sys.stdout, "reconfigure"):     # a character the console cannot show must not stop a run
+        sys.stdout.reconfigure(errors="replace")
     args = build_parser().parse_args(argv)
     args.fn(args)
     return 0

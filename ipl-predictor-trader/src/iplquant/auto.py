@@ -22,7 +22,7 @@ from pathlib import Path
 from . import cricbuzz
 
 EARLY = 40 * 60            # start a match's window this long before its start time
-TOSS_GRACE = 25 * 60       # no toss this long after the start time: abandoned, give up
+TOSS_GRACE = 60 * 60       # no toss this long after the start time: abandoned, give up
 REJOIN = 150 * 60          # `ipl auto` started mid-match still joins it this long after the start
 LOCK_PORT = 48620          # held while `ipl auto` runs, so a second copy exits
 LIST_URL = "https://www.probet247.net/exchange_sports/cricket"
@@ -60,9 +60,9 @@ def schedule(series: str) -> list[dict]:
     return parse_schedule(cricbuzz._get(f"/cricket-series/{series}/matches"), series.split("/")[0])
 
 
-def open_match(ex, team: str) -> None:
+def open_match(ex, team: str, other: str) -> None:
     """On the exchange's cricket list: log in to the demo if nobody is logged in, then open
-    the match that lists ``team``."""
+    the match between ``team`` and ``other`` (a side can have a later match listed too)."""
     pg = ex.page
     pg.goto(LIST_URL, timeout=60000)
     pg.wait_for_timeout(6000)
@@ -73,7 +73,7 @@ def open_match(ex, team: str) -> None:
         pg.wait_for_timeout(5000)
         pg.goto(LIST_URL, timeout=60000)
         pg.wait_for_timeout(6000)
-    pg.locator("tr:visible", has_text=team).first.click(timeout=10000)
+    pg.locator("tr:visible", has_text=team).filter(has_text=other).first.click(timeout=10000)
     pg.wait_for_timeout(8000)
 
 
@@ -120,7 +120,7 @@ def run_match(a) -> None:
             print(f"  Cricbuzz not readable ({type(e).__name__}); trying again.")
         if "batting_first" not in got:
             if time.time() > start + TOSS_GRACE:
-                print("No toss on Cricbuzz 25 minutes after the start time: abandoned or delayed. Giving up.")
+                print("No toss on Cricbuzz an hour after the start time: abandoned or delayed. Giving up.")
                 return
             print(f"{datetime.datetime.now():%H:%M} waiting for the toss ...")
             time.sleep(60)
@@ -139,7 +139,7 @@ def run_match(a) -> None:
     for attempt in range(1, 4):                 # a page that breaks mid-match is opened again
         ex = BrowserExchange(_site(a.site), headless=False).start()
         try:
-            open_match(ex, A)
+            open_match(ex, A, B)
             if first:
                 first = False
                 odds, line = [None, None], None

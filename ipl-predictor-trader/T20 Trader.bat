@@ -40,9 +40,9 @@ echo Training the model from the match data in this folder (under a minute)...
 ".venv\Scripts\ipl.exe" train || goto failed
 
 rem ---- menu ------------------------------------------------------------------------
-if /i "%~1"=="auto" goto autorun
-
 :menu
+rem Started with "auto" (the Windows start-up entry): straight into auto mode, once.
+if /i "%~1"=="auto" if not defined T20AUTO set "T20AUTO=1" & goto autorun
 echo.
 echo   T20 Trader
 echo   1  Match day: pre-match card, then run the bot on a live match
@@ -51,9 +51,9 @@ echo   3  Predictor: type in a score, get win chances and fair odds
 echo   4  Update: fetch the latest results and retrain
 echo   5  Report: score the matches the bot has watched (forward test)
 echo   6  Exit
+echo   7  Claude key: add or change the API key and model for Claude's labels and reviews
 echo   8  Auto: run every Big Bash match by itself, and start with Windows
 echo   9  Auto off: stop starting with Windows
-echo   7  Claude key: add or change the API key and model for the toss-time labels
 set CHOICE=
 set /p CHOICE=Choose 1-9:
 if "%CHOICE%"=="1" goto match
