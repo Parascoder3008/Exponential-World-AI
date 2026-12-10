@@ -756,6 +756,16 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--cert", help="TLS certificate file, to serve over HTTPS")
     sp.add_argument("--key", help="TLS private key file")
 
+    from . import auto
+    sp = add("auto", auto.run_season, "unattended: wait for every match of a league and run each in paper mode")
+    sp.add_argument("--league", default="bbl", choices=sorted(auto.SERIES_WORDS))
+    sp.add_argument("--series", help="Cricbuzz series as id/slug, if it is not found by the league's name")
+    sp.add_argument("--site", default="probet247.json")
+    sp = add("automatch", auto.run_match, "unattended: one match by its Cricbuzz id (started by `ipl auto`)")
+    sp.add_argument("match_id"); sp.add_argument("--start", type=float, help="start time, epoch seconds")
+    sp.add_argument("--site", default="probet247.json"); sp.add_argument("--record", default="ticks.csv")
+    sp.add_argument("--reviews", default="reviews"); sp.add_argument("--model")
+
     add("claude-key", cmd_claude_key, "save the Claude API key and model for the wizard's toss-time labels")
 
     sp = add("forward", cmd_forward, "forward-test report: model against the market on the matches the bot logged")

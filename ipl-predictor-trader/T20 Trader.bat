@@ -40,6 +40,8 @@ echo Training the model from the match data in this folder (under a minute)...
 ".venv\Scripts\ipl.exe" train || goto failed
 
 rem ---- menu ------------------------------------------------------------------------
+if /i "%~1"=="auto" goto autorun
+
 :menu
 echo.
 echo   T20 Trader
@@ -49,9 +51,11 @@ echo   3  Predictor: type in a score, get win chances and fair odds
 echo   4  Update: fetch the latest results and retrain
 echo   5  Report: score the matches the bot has watched (forward test)
 echo   6  Exit
+echo   8  Auto: run every Big Bash match by itself, and start with Windows
+echo   9  Auto off: stop starting with Windows
 echo   7  Claude key: add or change the API key and model for the toss-time labels
 set CHOICE=
-set /p CHOICE=Choose 1-7:
+set /p CHOICE=Choose 1-9:
 if "%CHOICE%"=="1" goto match
 if "%CHOICE%"=="2" goto dashboard
 if "%CHOICE%"=="3" goto predictor
@@ -59,6 +63,23 @@ if "%CHOICE%"=="4" goto update
 if "%CHOICE%"=="5" goto report
 if "%CHOICE%"=="6" exit /b 0
 if "%CHOICE%"=="7" goto claude
+if "%CHOICE%"=="8" goto auto
+if "%CHOICE%"=="9" goto autooff
+goto menu
+
+:auto
+rem A file in the Startup folder runs this launcher in auto mode at every Windows sign-in.
+>"%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\T20 Trader auto.cmd" echo @start "T20 Trader auto" /min cmd /c ""%~f0" auto"
+echo Auto will start with Windows from now on (option 9 turns that off).
+:autorun
+title T20 Trader auto
+".venv\Scripts\ipl.exe" auto
+pause
+goto menu
+
+:autooff
+del "%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\T20 Trader auto.cmd" 2>nul
+echo Auto no longer starts with Windows. Close its window to stop it now.
 goto menu
 
 :claude

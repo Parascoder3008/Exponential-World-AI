@@ -71,21 +71,24 @@ def parse(text: str) -> tuple[list[str], str]:
     return [f"ai: {x}" for x in LABELS if x in said], (head or text).strip()
 
 
-def labels(batting_first: str, bowling_first: str, venue: str, league: str | None,
-           sent_in: bool, xi_a: str | None, xi_b: str | None, today: str) -> tuple[list[str], str]:
-    """Ask Claude once. Raises on any failure; the caller carries on without labels."""
+REVIEW = """You review one finished T20 match for the owner of a paper-trading bot. You get what \
+the bot logged: its settings, then the model's and the market's chance for team_a every three \
+overs, every paper trade, and the result. p_model and p_market are chances that team_a wins.
+
+Write under 200 words, plain sentences, no headings: where the model and the market disagreed \
+most and which was nearer the result; what each paper trade did and why it ended as it did; one \
+thing worth checking across more matches. One match proves nothing: do not recommend changing \
+the bot from it, and say when the log is too thin to tell."""
+
+
+def _ask(system: str, user: str, search: bool) -> str:
     import anthropic
     key, model = settings()
     client = anthropic.Anthropic(api_key=key, timeout=180.0)
-    toss = f"{bowling_first} won the toss and chose to field" if sent_in else \
-        f"{batting_first} won the toss and chose to bat"
-    messages = [{"role": "user", "content":
-                 f"Date: {today}. League: {league or 'T20'}. {batting_first} (batting first) v "
-                 f"{bowling_first}, at {venue}. {toss}.\n"
-                 f"{batting_first} XI: {xi_a or 'not announced'}\n"
-                 f"{bowling_first} XI: {xi_b or 'not announced'}"}]
-    kw = {"model": model, "max_tokens": 16000, "system": SYSTEM,
-          "tools": [{"type": "web_search_20260318", "name": "web_search", "max_uses": 5}]}
+    messages = [{"role": "user", "content": user}]
+    kw = {"model": model, "max_tokens": 16000, "system": system}
+    if search:
+        kw["tools"] = [{"type": "web_search_20260318", "name": "web_search", "max_uses": 5}]
     for _ in range(4):                  # a long search turn can pause; send it back to go on
         if model in FALLBACK_MODELS:
             r = client.beta.messages.create(betas=["server-side-fallback-2026-07-01"],
@@ -97,4 +100,21 @@ def labels(batting_first: str, bowling_first: str, venue: str, league: str | Non
         messages.append({"role": "assistant", "content": r.content})
     if r.stop_reason != "end_turn":
         raise RuntimeError(f"Claude stopped early ({r.stop_reason})")
-    return parse("".join(b.text for b in r.content if b.type == "text"))
+    return "".join(b.text for b in r.content if b.type == "text")
+
+
+def review(summary: str) -> str:
+    """Claude's reading of one finished match, from the bot's own log. For the owner to read."""
+    return _ask(REVIEW, summary, search=False).strip()
+
+
+def labels(batting_first: str, bowling_first: str, venue: str, league: str | None,
+           sent_in: bool, xi_a: str | None, xi_b: str | None, today: str) -> tuple[list[str], str]:
+    """Ask Claude once. Raises on any failure; the caller carries on without labels."""
+    toss = f"{bowling_first} won the toss and chose to field" if sent_in else \
+        f"{batting_first} won the toss and chose to bat"
+    user = (f"Date: {today}. League: {league or 'T20'}. {batting_first} (batting first) v "
+            f"{bowling_first}, at {venue}. {toss}.\n"
+            f"{batting_first} XI: {xi_a or 'not announced'}\n"
+            f"{bowling_first} XI: {xi_b or 'not announced'}")
+    return parse(_ask(SYSTEM, user, search=True))

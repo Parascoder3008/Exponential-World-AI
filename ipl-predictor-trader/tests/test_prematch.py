@@ -103,3 +103,28 @@ def test_claude_labels_are_parsed_sent_once_and_counted_by_the_report(monkeypatc
     rows = [{"prior_model": 0.7, "ai_tags": ["ai: rain risk"]},
             {"prior_model": 0.7, "p_market": 0.6, "innings": 1, "balls": 0}]
     assert forward.run_tags({"rows": rows}) == ["clear", "model disagrees with market", "ai: rain risk"]
+
+
+def test_unattended_schedule_and_match_summary(tmp_path):
+    import json
+    from iplquant import auto
+    def rec(mid, sid, start, t1, t2):                      # as the series page embeds a match
+        return ('{"matchInfo":{"matchId":%d,"seriesId":%d,"matchDesc":"1st Match","startDate":"%d",'
+                '"team1":{"teamName":"%s"},"team2":{"teamName":"%s"},"venueInfo":{"ground":"X"}}}'
+                % (mid, sid, start, t1, t2)).replace('"', '\\"')
+    page = rec(2, 12731, 2000000, "C", "D") + rec(1, 12731, 1000000, "A", "B") + rec(9, 555, 5, "E", "F") + rec(1, 12731, 1000000, "A", "B")
+    assert auto.parse_schedule(page, "12731") == [
+        {"id": "1", "start": 1000.0, "desc": "1st Match", "teams": ["A", "B"]},
+        {"id": "2", "start": 2000.0, "desc": "1st Match", "teams": ["C", "D"]}]
+    f = tmp_path / "signals.jsonl"
+    rows = [{"t": 5, "match": "A v B", "p_model": 0.1, "p_market": 0.1},                      # an earlier run
+            {"t": 100, "match": "A v B", "team_a": "A", "event": "start", "ai_tags": ["ai: rain risk"]},
+            {"t": 101, "match": "A v B", "innings": 1, "balls": 1, "p_model": 0.5, "p_market": 0.4},
+            {"t": 102, "match": "A v B", "innings": 1, "balls": 2, "p_model": 0.6, "p_market": 0.4},
+            {"t": 103, "match": "A v B", "action": "enter", "side": "back", "odds": 2.5, "stake": 100},
+            {"t": 104, "match": "C v D", "action": "enter"},
+            {"t": 105, "match": "A v B", "event": "finished", "a_won": True, "pnl": 12.0}]
+    f.write_text("\n".join(json.dumps(r) for r in rows))
+    out = [json.loads(x) for x in auto.match_summary(f, "A v B", 50).splitlines()]
+    assert out[0]["ai_tags"] == ["ai: rain risk"] and len(out) == 4          # head, one checkpoint, trade, result
+    assert out[1]["p_model"] == 0.5 and out[2]["odds"] == 2.5 and out[3]["pnl"] == 12.0

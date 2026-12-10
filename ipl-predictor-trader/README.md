@@ -432,6 +432,27 @@ second match's toss comes, double-click `T20 Trader.bat` again. The second bot o
 own browser (log in there too). Keep both windows open, not minimised; side by side is
 safest. A `STOP` file stops every bot running in the folder.
 
+#### Unattended: every match by itself
+
+`T20 Trader.bat`, option 8 (or `ipl auto`) runs the season with nobody at the PC. It also
+adds itself to Windows start-up, so it comes back after a restart; option 9 undoes that.
+
+- Once a day, when no match is near, it fetches the latest results and retrains.
+- 40 minutes before each match it opens a window for it. That window waits for the toss on
+  Cricbuzz, opens the exchange in a browser, logs in to the demo, opens the match, prints the
+  pre-match card and runs the bot in paper mode to the result. Overlapping matches each get
+  a window.
+- With a Claude key saved (option 7) it asks Claude twice per match: before the first ball
+  for today's labels and a short preview, and after the result for a review of how the model
+  and the market did. Never during play. Card, preview and review are saved in `reviews/`,
+  one file per match.
+- Trading is the bot's alone. Claude's labels are scored by `ipl forward`; its review is for
+  you to read. Neither changes the trading rule or the model: the model is retrained only on
+  match results. A rule suggested by the reviews has to earn its place in the forward test.
+
+The PC must be on, signed in, awake and plugged in, with the lid open; auto keeps it from
+sleeping. It runs demo/paper only. Not yet run through a whole live match: watch the first one.
+
 ### 5. Watch every signal on the dashboard
 
 ```bash
