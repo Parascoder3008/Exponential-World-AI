@@ -151,12 +151,21 @@ class BrowserExchange:
     # ---- lifecycle ---------------------------------------------------------
     def start(self) -> "BrowserExchange":
         from playwright.sync_api import sync_playwright
-        self.profile_dir.mkdir(parents=True, exist_ok=True)
         self._pw = sync_playwright().start()
         kw = {"headless": self.headless}
         if self.executable_path:
             kw["executable_path"] = self.executable_path
-        self._ctx = self._pw.chromium.launch_persistent_context(str(self.profile_dir), **kw)
+        # A profile folder can be open in one browser only. When two matches overlap (a
+        # double-header) the second bot gets a folder of its own, logged in separately.
+        for n in range(1, 4):
+            d = self.profile_dir if n == 1 else self.profile_dir.with_name(f"{self.profile_dir.name}-{n}")
+            d.mkdir(parents=True, exist_ok=True)
+            try:
+                self._ctx = self._pw.chromium.launch_persistent_context(str(d), **kw)
+                break
+            except Exception as e:  # noqa: BLE001
+                if "existing browser session" not in str(e) or n == 3:
+                    raise
         self.page = self._ctx.pages[0] if self._ctx.pages else self._ctx.new_page()
         if self.cfg.url:
             self.page.goto(self.cfg.url)

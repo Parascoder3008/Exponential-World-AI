@@ -404,6 +404,25 @@ not improve the forecast reliably: who is at the crease, which bowlers have over
 left, batting depth, runs and wickets in the last 3 overs, and the Big Bash power
 surge (research/LOG.md). So nothing has to be typed in during a match.
 
+#### Paper trading a whole season (Big Bash 2026-27)
+
+44 matches, 12 Dec 2026 to the final on 26 Jan 2027. Most start at 13:45 IST; the toss is
+30 minutes earlier. For each match:
+
+1. After the toss, double-click `T20 Trader.bat`, choose 1, pick the match by number.
+2. In the browser window: click Demo login, open the match, press Enter in the black window.
+3. Accept the odds and runs line it read (Enter), then Enter again for `paper`.
+4. Leave the window visible and the PC on charge until it prints "Match over".
+
+Every match appends to the same `signals.jsonl`, `ledger.jsonl` and `ticks.csv`, so the
+season builds one forward-test log. Option 5 reports on it at any time; option 4 once a week
+adds the finished results (and the results of any match the bot was stopped early on).
+
+Double-headers overlap by up to half an hour (26 Dec, 1 Jan, 4 Jan, 16 Jan): when the
+second match's toss comes, double-click `T20 Trader.bat` again. The second bot opens its
+own browser (log in there too). Keep both windows open, not minimised; side by side is
+safest. A `STOP` file stops every bot running in the folder.
+
 ### 5. Watch every signal on the dashboard
 
 ```bash

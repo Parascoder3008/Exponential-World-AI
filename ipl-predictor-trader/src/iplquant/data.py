@@ -25,6 +25,11 @@ VENUE_ALIASES = {
     "Punjab Cricket Association Stadium": "Punjab Cricket Association IS Bindra Stadium",
     "Zayed Cricket Stadium": "Sheikh Zayed Stadium",
     "Subrata Roy Sahara Stadium": "Maharashtra Cricket Association Stadium",
+    # Big Bash grounds: renamed by sponsors, or written differently on Cricbuzz
+    "The Gabba": "Brisbane Cricket Ground",
+    "Aurora Stadium": "University of Tasmania Stadium",
+    "ENGIE Stadium": "Sydney Showground Stadium",
+    "Heritage Bank Stadium": "Metricon Stadium",
 }
 
 FULL_INNINGS_BALLS = 120

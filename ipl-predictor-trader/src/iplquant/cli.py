@@ -214,6 +214,10 @@ def cmd_bot(a):
                   + (f" Did you mean: {', '.join(close)}?" if close else ""))
     print(f"Model trained through {bundle.trained_through} (`ipl refresh` fetches newer results). "
           f"League {bot.session.league}, par {bot.session.par:.0f}, prior from the {a.prior}.")
+    from pathlib import Path
+    if Path(bot.limits.stop_file).exists():     # left over from stopping an earlier match
+        Path(bot.limits.stop_file).unlink()
+        print("Removed an old STOP file, left from an earlier match.")
     print(f"Mode: {a.mode}. Stop with Ctrl+C or by creating a file named STOP here.")
     if sys.platform == "win32":
         # Keep Windows and the screen awake until this process ends: a sleeping PC stops
@@ -312,7 +316,9 @@ def cmd_matchday(a):
     if not a.no_cricbuzz:
         try:
             words = [w for ws in LEAGUE_WORDS.values() for w in ws]
-            listed = [m for m in cricbuzz.live_matches() if any(w in m[1] for w in words)]
+            # The model is of men's matches: the Women's Big Bash also says "big bash".
+            listed = [m for m in cricbuzz.live_matches()
+                      if any(w in m[1] for w in words) and "women" not in m[1]]
             print("Matches on Cricbuzz now in leagues the model covers:" if listed else
                   "Cricbuzz lists no match in a league the model covers right now.")
             for i, (_, title) in enumerate(listed, 1):
